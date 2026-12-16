@@ -1,0 +1,164 @@
+.document-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.document-review-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 26rem;
+  overflow-wrap: anywhere;
+}
+.document-review-summary small {
+  font-size: 0.75rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+.document-review-state {
+  width: fit-content;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f8fafc;
+}
+.document-review-pending {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.document-review-approved {
+  background: #f0fdfa;
+  color: #115e59;
+  border-color: #5eead4;
+}
+.document-review-rejected {
+  background: #fff1f2;
+  color: #9f1239;
+  border-color: #fda4af;
+}
+.document-reject-form {
+  flex-basis: 100%;
+  max-width: 30rem;
+  padding: 0.75rem;
+  border: 1px solid #fecdd3;
+  border-radius: 0.4rem;
+}
+.document-reject-form label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.document-print-note {
+  max-width: 18rem;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+.document-action-error {
+  flex-basis: 100%;
+}
+.document-quote-preparation {
+  flex-basis: 100%;
+  width: 100%;
+  max-width: 40rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+@media (max-width: 720px) {
+  .document-review-summary {
+    max-width: 100%;
+  }
+  .document-actions {
+    justify-content: flex-start;
+  }
+}
+
+.document-review-cancelled {
+  background: #fff1f2;
+  color: #9f1239;
+  border-color: #fda4af;
+}
+.document-cancellation-action {
+  display: inline-flex;
+  min-width: 0;
+}
+.document-cancellation-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid #fda4af;
+  border-radius: 0.4rem;
+  background: #fff1f2;
+  color: #881337;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  width: 100%;
+}
+.cancellation-dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.cancellation-dialog label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cancellation-dialog .header-actions {
+  flex-wrap: wrap;
+}
+
+.cancellation-linked-documents {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid #f8c7c0;
+  border-radius: 0.45rem;
+  background: #fff8f6;
+  color: #6f4140;
+  font-size: 0.82rem;
+}
+.cancellation-linked-documents ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.15rem;
+}
+.cancellation-linked-documents li {
+  overflow-wrap: anywhere;
+}
+.cancellation-linked-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+  cursor: pointer;
+}
+.cancellation-linked-choice input {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+}
+
+.journal-row:has(.linked-row-actions) {
+  grid-template-columns: 145px 150px minmax(150px, 1fr) 115px minmax(
+      240px,
+      0.9fr
+    );
+  min-width: 880px;
+}
+.journal-row .linked-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem 0;
+}
+.journal-row .document-cancellation-notice {
+  flex-basis: 100%;
+}

@@ -1,0 +1,505 @@
+.client-print-page {
+  min-height: 100vh;
+  padding: 20px;
+  background: #eef2f1;
+  color: #193447;
+  font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+}
+
+.client-print-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(210mm, 100%);
+  margin: 0 auto 18px;
+  padding: 11px 14px;
+  border: 1px solid #d5dfdd;
+  border-radius: 8px;
+  background: #fffefa;
+  color: #64777c;
+  font-size: 12px;
+}
+
+.client-print-back,
+.client-print-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 1px solid #b8d8d3;
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: #fffefa;
+  color: #147d78;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.client-print-back:hover,
+.client-print-button:not(:disabled):hover {
+  border-color: #147d78;
+  background: #edf8f5;
+}
+
+.client-print-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.client-print-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  text-align: right;
+}
+
+.client-print-toolbar-actions > span {
+  max-width: 370px;
+  line-height: 1.35;
+}
+
+.client-print-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 16mm 14mm 12mm;
+  background: #fff;
+  box-shadow: 0 10px 35px rgba(23, 55, 78, 0.12);
+  overflow-wrap: anywhere;
+}
+
+.client-print-document-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 10mm;
+  border-bottom: 2px solid #147d78;
+}
+
+.client-print-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.client-print-monogram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  border-radius: 8px;
+  background: #17374e;
+  color: #8ce0d5;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.client-print-brand strong,
+.client-print-brand small {
+  display: block;
+}
+
+.client-print-brand strong {
+  color: #17374e;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.client-print-brand small {
+  margin-top: 3px;
+  color: #72858a;
+  font-size: 10px;
+}
+
+.client-print-reference {
+  display: flex;
+  min-width: 145px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  color: #64777c;
+  font-size: 11px;
+  text-align: right;
+}
+
+.client-print-reference strong {
+  color: #17374e;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.client-print-kicker,
+.client-print-label {
+  color: #147d78;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.client-print-meta-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.3fr;
+  gap: 9mm;
+  padding: 8mm 0;
+  border-bottom: 1px solid #dfe7e5;
+}
+
+.client-print-meta-grid > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: #536970;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.client-print-meta-grid strong {
+  color: #17374e;
+  font-size: 12px;
+}
+
+.client-print-address {
+  white-space: pre-line;
+}
+
+.client-print-callout {
+  margin: 5mm 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid #147d78;
+  background: #f0f8f6;
+  color: #536970;
+  font-size: 11px;
+}
+
+.client-print-lines {
+  width: 100%;
+  margin-top: 8mm;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 10.5pt;
+}
+
+.client-print-lines th,
+.client-print-lines td {
+  padding: 9px 7px;
+  border-bottom: 1px solid #dfe7e5;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.client-print-lines th {
+  border-top: 1px solid #c8d9d6;
+  background: #f2f7f5;
+  color: #526b72;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.client-print-lines th:first-child,
+.client-print-lines td:first-child {
+  width: 43%;
+}
+
+.client-print-lines th:nth-child(2),
+.client-print-lines td:nth-child(2) {
+  width: 13%;
+}
+
+.client-print-lines th:nth-child(3),
+.client-print-lines td:nth-child(3) {
+  width: 12%;
+}
+
+.client-print-lines th:nth-child(4),
+.client-print-lines td:nth-child(4),
+.client-print-lines th:nth-child(5),
+.client-print-lines td:nth-child(5) {
+  width: 16%;
+}
+
+.client-print-quantity {
+  text-align: center !important;
+}
+
+.client-print-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+}
+
+.client-print-command-lines th:first-child,
+.client-print-command-lines td:first-child {
+  width: 72%;
+}
+
+.client-print-command-lines th:nth-child(2),
+.client-print-command-lines td:nth-child(2) {
+  width: 28%;
+}
+
+.client-print-totals {
+  display: flex;
+  width: min(90mm, 100%);
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 7px;
+  margin-top: 8mm;
+  padding-top: 6px;
+  border-top: 1px solid #bfcfcd;
+  font-size: 11px;
+}
+
+.client-print-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.client-print-totals strong {
+  color: #17374e;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.client-print-total-final {
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 2px solid #147d78;
+  color: #17374e;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.client-print-text-block {
+  margin-top: 8mm;
+  color: #536970;
+  font-size: 10.5pt;
+  line-height: 1.45;
+}
+
+.client-print-text-block p {
+  margin-top: 4px;
+  white-space: pre-line;
+}
+
+.client-print-approval {
+  margin-top: 10mm;
+  padding: 9px 10px;
+  border: 1px solid #dfe7e5;
+  color: #65797e;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.client-print-approval strong {
+  color: #17374e;
+}
+
+.client-print-signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16mm;
+  margin-top: 18mm;
+  color: #536970;
+  font-size: 10px;
+}
+
+.client-print-signatures > div {
+  min-height: 34mm;
+}
+
+.client-print-signatures strong,
+.client-print-signatures span {
+  display: block;
+}
+
+.client-print-signatures strong {
+  color: #17374e;
+  font-size: 11px;
+}
+
+.client-print-signatures span {
+  margin-top: 3px;
+  color: #829397;
+}
+
+.client-print-signatures div > div {
+  min-height: 22mm;
+  margin-top: 4mm;
+  border-bottom: 1px solid #9db1b1;
+}
+
+.client-print-reserves {
+  grid-column: 1 / -1;
+}
+
+.client-print-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8mm;
+  border-top: 1px solid #dfe7e5;
+  color: #89999b;
+  font-size: 9px;
+}
+
+.client-print-state {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 24px;
+  background: #eef2f1;
+  color: #65797e;
+  text-align: center;
+}
+
+.client-print-spinner {
+  animation: client-print-spin 0.9s linear infinite;
+}
+
+.client-print-error {
+  flex-direction: column;
+}
+
+.client-print-error h1 {
+  color: #17374e;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 24px;
+}
+
+.client-print-error p {
+  max-width: 480px;
+  line-height: 1.5;
+}
+
+@keyframes client-print-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .client-print-page {
+    padding: 10px;
+  }
+
+  .client-print-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .client-print-toolbar-actions {
+    align-items: stretch;
+    flex-direction: column;
+    text-align: left;
+  }
+
+  .client-print-toolbar-actions > span {
+    max-width: none;
+  }
+
+  .client-print-sheet {
+    padding: 10mm 7mm 8mm;
+  }
+
+  .client-print-document-header,
+  .client-print-meta-grid {
+    gap: 5mm;
+  }
+
+  .client-print-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .client-print-reference {
+    min-width: 0;
+  }
+
+  .client-print-lines {
+    font-size: 9pt;
+  }
+
+  .client-print-lines th,
+  .client-print-lines td {
+    padding: 7px 4px;
+  }
+
+  .client-print-signatures {
+    gap: 8mm;
+  }
+}
+
+@media print {
+  .client-print-page {
+    min-height: auto;
+    padding: 0;
+    background: #fff;
+  }
+
+  .client-print-toolbar {
+    display: none;
+  }
+
+  .client-print-sheet {
+    display: block;
+    width: auto;
+    min-height: auto;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .client-print-lines thead {
+    display: table-header-group;
+  }
+
+  .client-print-lines tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .client-print-totals {
+    margin-left: auto;
+  }
+
+  .client-print-totals,
+  .client-print-signatures,
+  .client-print-approval,
+  .client-print-document-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .client-print-meta-grid {
+    grid-template-columns: 1.2fr 1fr 1.3fr;
+  }
+
+  .client-print-footer {
+    margin-top: 12mm;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}

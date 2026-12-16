@@ -1,0 +1,20 @@
+{
+  "routes": [
+    { "path": "/", "title": "Tableau de bord — AKW Gestion" },
+    { "path": "/installation", "title": "Installation — AKW Gestion" },
+    { "path": "/affaires", "title": "Affaires — AKW Gestion" },
+    { "path": "/affaires/:id", "title": "Dossier affaire — AKW Gestion" },
+    { "path": "/clients", "title": "Clients — AKW Gestion" },
+    { "path": "/fournisseurs", "title": "Fournisseurs — AKW Gestion" },
+    { "path": "/articles", "title": "Catalogue d’articles — AKW Gestion" },
+    { "path": "/annulations", "title": "Annulations — AKW Gestion" },
+    {
+      "path": "/impression/:type/:id",
+      "title": "Impression client — AKW Gestion"
+    },
+    { "path": "/journaux/:kind", "title": "Journal métier — AKW Gestion" },
+    { "path": "/equipe", "title": "Équipe — AKW Gestion" },
+    { "path": "/securite", "title": "Sécurité — AKW Gestion" },
+    { "path": "/aide", "title": "Aide — AKW Gestion" }
+  ]
+}

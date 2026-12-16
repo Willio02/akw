@@ -1,0 +1,73 @@
+import "dotenv/config";
+import express from "express";
+import { createServer } from "http";
+import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { publicPlatformScript } from "./publicConfig";
+import { initializePrincipal } from "../accounts";
+import { appRouter } from "../routers";
+import { createContext } from "./context";
+import { serveStatic, setupVite } from "./vite";
+
+async function startServer() {
+  const app = express();
+  const server = createServer(app);
+
+  // Preview is HTTPS at the browser even when the app receives an internal HTTP hop.
+  // Keep the limit bounded and do not add X-Frame-Options, which breaks Preview embeds.
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (_req.path.startsWith("/api/"))
+      res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+  app.use(express.json({ limit: "3mb" }));
+  app.use(express.urlencoded({ limit: "3mb", extended: true }));
+
+  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.get("/api/platform/config.js", (_req, res) => {
+    res
+      .set("Cache-Control", "no-store")
+      .type("application/javascript")
+      .send(publicPlatformScript());
+  });
+
+  // Migrations are run by the parent deployment before the server starts.
+  // This call only performs the guarded, one-time principal initialization.
+  const initialization = await initializePrincipal();
+  if (!initialization.ready) {
+    console.warn(
+      "[AKW] Installation non prête : initialisation du compte principal en attente."
+    );
+  }
+
+  app.use(
+    "/api/trpc",
+    createExpressMiddleware({
+      router: appRouter,
+      createContext,
+    })
+  );
+
+  if (process.env.NODE_ENV === "development") {
+    await setupVite(app, server);
+  } else {
+    serveStatic(app);
+  }
+
+  const port = Number(process.env.PORT || "3000");
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error("Invalid PORT");
+  server.on("error", error => {
+    console.error("Server failed:", error.message);
+    process.exit(1);
+  });
+  server.listen(port, "0.0.0.0", () =>
+    console.log(`Server listening on port ${port}`)
+  );
+}
+
+startServer().catch(error => {
+  console.error("Server startup failed:", error);
+  process.exit(1);
+});

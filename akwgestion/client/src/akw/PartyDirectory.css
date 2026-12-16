@@ -1,0 +1,482 @@
+.party-directory-panel {
+  position: relative;
+}
+
+.party-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.party-searchbox {
+  max-width: 560px;
+}
+
+.party-archive-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #718388;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.party-archive-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--petrol);
+}
+
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.party-card {
+  display: flex;
+  min-width: 0;
+  min-height: 246px;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.party-card:hover {
+  border-color: #b6d4d0;
+  box-shadow: 0 5px 18px rgba(21, 49, 63, 0.06);
+}
+
+.party-card-archived {
+  background: #fafbf8;
+  opacity: 0.82;
+}
+
+.party-card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-height: 22px;
+}
+
+.party-reference {
+  overflow: hidden;
+  color: var(--petrol);
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-status {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #92702d;
+  background: #fbf1d9;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.party-card h2 {
+  overflow: hidden;
+  margin-top: 12px;
+  color: var(--navy);
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-card-details {
+  display: grid;
+  gap: 8px;
+  min-height: 91px;
+  margin-top: 17px;
+  color: #65797f;
+  font-size: 12px;
+}
+
+.party-card-details span,
+.party-card-details a {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.party-card-details svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #8da3a1;
+}
+
+.party-card-details a:hover {
+  color: var(--petrol);
+}
+
+.party-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid #e8eceb;
+}
+
+.party-card-actions button:first-child {
+  flex: 1;
+  justify-content: center;
+}
+
+.party-archive-button {
+  color: var(--red) !important;
+}
+
+.party-archive-button:hover {
+  background: #fff0ed !important;
+}
+
+.party-empty-state {
+  min-height: 290px;
+}
+
+.party-empty-state button {
+  margin-top: 18px;
+}
+
+.party-loading {
+  min-height: 290px;
+}
+
+.party-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 11px 13px;
+  border: 1px solid #f2cbc4;
+  border-radius: 7px;
+  color: #984944;
+  background: #fbeae6;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.party-error-banner > span {
+  flex: 1;
+}
+
+.party-error-banner button {
+  flex: 0 0 auto;
+  color: #984944;
+  border-color: #e5b9b1;
+}
+
+.party-success {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  padding: 11px 13px;
+  border: 1px solid #bfe2da;
+  border-radius: 7px;
+  color: #21766d;
+  background: #e5f4f0;
+  font-size: 12px;
+}
+
+.party-success > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 5px;
+  color: #4b8c84;
+  background: transparent;
+}
+
+.party-success > button:hover {
+  background: rgba(33, 118, 109, 0.1);
+}
+
+.party-confirmation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 14px;
+  padding: 15px 17px;
+  border: 1px solid #efc3bb;
+  border-left: 3px solid var(--red);
+  border-radius: 8px;
+  background: #fff8f5;
+}
+
+.party-confirmation-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--red);
+  background: #fbe8e4;
+}
+
+.party-confirmation-copy h2 {
+  color: #783f3b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.party-confirmation-copy p {
+  margin-top: 4px;
+  color: #876b68;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.party-confirmation-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.party-confirmation-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--red);
+  font-size: 11px;
+}
+
+.party-form {
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 4px 4px 0;
+}
+
+.party-form-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 2px 2px 19px;
+  border-bottom: 1px solid var(--line);
+}
+
+.party-form-top h2 {
+  margin-top: 6px;
+  color: var(--navy);
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.party-form-top p {
+  max-width: 450px;
+  margin-top: 7px;
+  color: #7f9094;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.party-version {
+  flex: 0 0 auto;
+  color: #8a9c9e;
+  font-size: 11px;
+}
+
+.party-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px 14px;
+  padding-top: 20px;
+}
+
+.party-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.party-field-wide {
+  grid-column: span 2;
+}
+
+.party-field label {
+  color: #445e65;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.party-field input,
+.party-field textarea {
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  outline: 0;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.party-field input {
+  height: 38px;
+  padding: 0 10px;
+}
+
+.party-field textarea {
+  min-height: 74px;
+  padding: 9px 10px;
+  resize: vertical;
+}
+
+.party-field input:focus,
+.party-field textarea:focus {
+  border-color: var(--petrol);
+  box-shadow: 0 0 0 3px rgba(20, 125, 120, 0.11);
+}
+
+.party-field input:disabled,
+.party-field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+  background: #f5f8f6;
+}
+
+.party-input-with-icon {
+  position: relative;
+}
+
+.party-input-with-icon > svg {
+  position: absolute;
+  z-index: 1;
+  top: 11px;
+  left: 11px;
+  color: #91a2a4;
+  pointer-events: none;
+}
+
+.party-input-with-icon input {
+  padding-left: 35px;
+}
+
+.party-input-with-icon textarea {
+  padding-left: 35px;
+}
+
+.party-field-hint {
+  color: #96a3a5;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.party-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 18px;
+  padding: 11px 13px;
+  border: 1px solid #f2cbc4;
+  border-radius: 7px;
+  color: #984944;
+  background: #fbeae6;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.party-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+
+.party-modal-card {
+  width: min(800px, 100%);
+}
+
+.party-modal-layer .modal-scrim:disabled {
+  cursor: wait;
+}
+
+@media (max-width: 1120px) {
+  .party-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .party-toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .party-searchbox {
+    min-width: 100%;
+    max-width: none;
+  }
+
+  .party-archive-toggle {
+    flex: 1;
+  }
+
+  .party-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .party-confirmation {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .party-confirmation-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .party-confirmation-error {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .party-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .party-field-wide {
+    grid-column: span 1;
+  }
+
+  .party-form-top {
+    padding-right: 22px;
+  }
+
+  .party-form-top h2 {
+    font-size: 19px;
+  }
+
+  .party-card {
+    min-height: 0;
+  }
+}
