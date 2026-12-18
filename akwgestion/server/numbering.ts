@@ -43,13 +43,17 @@ export async function allocateReference(
   // references entered before automatic numbering; nothing existing is renamed.
   if (value === 0) {
     const prefix = `${series}-AKW-${year}-`;
+    // Lecture simple, sans FOR UPDATE : le verrou du compteur (ci-dessus)
+    // suffit à sérialiser les allocations de cette série et de cette année.
+    // Un FOR UPDATE ici verrouillait toutes les lignes parcourues, dont
+    // l'affaire déjà verrouillée par une autre transaction qui attend le
+    // compteur : interblocage (ER_LOCK_DEADLOCK).
     const existing = await tx
       .select({ reference: akwRecords.reference, data: akwRecords.data })
       .from(akwRecords)
       .where(
         sql`${akwRecords.reference} like ${prefix + "%"} or json_unquote(json_extract(${akwRecords.data}, '$.quoteReference')) like ${prefix + "%"} or json_unquote(json_extract(${akwRecords.data}, '$.receipt')) like ${prefix + "%"}`
-      )
-      .for("update");
+      );
     const pattern = new RegExp(`^${prefix}(\\d{4,})$`, "i");
     for (const record of existing) {
       for (const reference of [
