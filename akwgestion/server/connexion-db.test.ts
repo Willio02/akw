@@ -127,4 +127,122 @@ suite("connexion derrière un proxy (TRUST_PROXY_HOPS)", () => {
     expect(await login(noHop, PASSWORD)).toBe(200);
     expect(await login(oneHop, PASSWORD, VISITOR_A)).toBe(200);
   });
+
+  describe("cookies de session et CSRF", () => {
+    type Cookie = { name: string; value: string; attributes: string[] };
+
+    function parseSetCookie(header: string): Cookie {
+      const [pair, ...attributes] = header.split(";").map(part => part.trim());
+      const index = pair.indexOf("=");
+      return {
+        name: pair.slice(0, index),
+        value: pair.slice(index + 1),
+        attributes: attributes.map(a => a.toLowerCase()),
+      };
+    }
+
+    function cookiesOf(response: Response) {
+      return Object.fromEntries(
+        response.headers
+          .getSetCookie()
+          .map(parseSetCookie)
+          .map(cookie => [cookie.name, cookie])
+      ) as Record<string, Cookie>;
+    }
+
+    async function loginResponse() {
+      return fetch(`${noHop.url}/api/trpc/auth.login`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `__Host-akw-csrf=${CSRF}`,
+          "x-akw-csrf": CSRF,
+        },
+        body: JSON.stringify(
+          superjson.serialize({ email: EMAIL, password: PASSWORD })
+        ),
+      });
+    }
+
+    async function me(cookie: string) {
+      const response = await fetch(`${noHop.url}/api/trpc/auth.me`, {
+        headers: { cookie },
+      });
+      const body = await response.json();
+      return superjson.deserialize<{ account: { email: string } | null }>(
+        body.result.data
+      );
+    }
+
+    async function logout(cookie: string, csrf: string | null) {
+      return fetch(`${noHop.url}/api/trpc/auth.logout`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie,
+          ...(csrf === null ? {} : { "x-akw-csrf": csrf }),
+        },
+        body: JSON.stringify(superjson.serialize(undefined)),
+      });
+    }
+
+    function expectAkwCookie(cookie: Cookie | undefined, httpOnly: boolean) {
+      expect(cookie).toBeDefined();
+      expect(cookie!.name.startsWith("__Host-")).toBe(true);
+      expect(cookie!.attributes).toContain("samesite=lax");
+      expect(cookie!.attributes).not.toContain("samesite=none");
+      expect(cookie!.attributes).toContain("secure");
+      expect(cookie!.attributes).toContain("path=/");
+      expect(cookie!.attributes.some(a => a.startsWith("domain="))).toBe(false);
+      expect(cookie!.attributes.includes("httponly")).toBe(httpOnly);
+    }
+
+    it("premier passage : le cookie CSRF anonyme est SameSite=Lax", async () => {
+      const response = await fetch(`${noHop.url}/api/trpc/auth.me`);
+      expectAkwCookie(cookiesOf(response)["__Host-akw-csrf"], false);
+    });
+
+    it("connexion : session HttpOnly et CSRF, Lax, Secure, __Host-", async () => {
+      const response = await loginResponse();
+      expect(response.status).toBe(200);
+      const cookies = cookiesOf(response);
+      expectAkwCookie(cookies["__Host-akw-session"], true);
+      expectAkwCookie(cookies["__Host-akw-csrf"], false);
+    });
+
+    it("la session ouvre le compte ; la déconnexion la ferme et efface les cookies Lax", async () => {
+      const cookies = cookiesOf(await loginResponse());
+      const session = cookies["__Host-akw-session"].value;
+      const csrf = cookies["__Host-akw-csrf"].value;
+      const jar = `__Host-akw-session=${session}; __Host-akw-csrf=${csrf}`;
+      expect((await me(jar)).account?.email).toBe(EMAIL);
+
+      const response = await logout(jar, csrf);
+      expect(response.status).toBe(200);
+      const cleared = cookiesOf(response);
+      for (const name of ["__Host-akw-session", "__Host-akw-csrf"]) {
+        expect(cleared[name].value).toBe("");
+        expect(cleared[name].attributes).toContain("samesite=lax");
+        expect(cleared[name].attributes.some(a => a.startsWith("expires="))).toBe(true);
+      }
+      expect((await me(jar)).account).toBeNull();
+    });
+
+    it("protection CSRF : une requête POST sans jeton ou avec un faux jeton est refusée", async () => {
+      const cookies = cookiesOf(await loginResponse());
+      const session = cookies["__Host-akw-session"].value;
+      const csrf = cookies["__Host-akw-csrf"].value;
+      const jar = `__Host-akw-session=${session}; __Host-akw-csrf=${csrf}`;
+
+      expect((await logout(jar, null)).status).toBe(403);
+      expect((await logout(jar, "faux-jeton")).status).toBe(403);
+      // Jeton cohérent mais étranger à la session.
+      expect(
+        (await logout(`__Host-akw-session=${session}; __Host-akw-csrf=${CSRF}`, CSRF))
+          .status
+      ).toBe(403);
+      expect((await me(jar)).account?.email).toBe(EMAIL);
+      expect((await logout(jar, csrf)).status).toBe(200);
+    });
+  });
 });

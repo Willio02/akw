@@ -67,7 +67,7 @@ jobs:
         server/parties-db.test.ts
         server/reference-links-db.test.ts
         server/review-notifications-db.test.ts
-      MIN_DB_TESTS: "67"
+      MIN_DB_TESTS: "71"
     steps:
       - uses: actions/checkout@v4
 
