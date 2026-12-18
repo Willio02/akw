@@ -3,9 +3,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-:root { --navy:#17374E; --navy-deep:#102b3e; --petrol:#147D78; --petrol-soft:#dff3ef; --cream:#f7f5ef; --paper:#fffefa; --ink:#193447; --muted:#6b7b84; --line:#dde4e3; --amber:#b77b1d; --red:#b64b45; --radius:0.65rem; --background:var(--cream); --foreground:var(--ink); --card:var(--paper); --card-foreground:var(--ink); --primary:var(--petrol); --primary-foreground:#fff; --border:var(--line); --input:#d4dfdd; --ring:#147d78; }
+:root { --navy:#17374E; --navy-deep:#102b3e; --petrol:#147D78; --petrol-soft:#dff3ef; --cream:#f7f5ef; --paper:#fffefa; --ink:#193447; --muted:#6b7b84; --line:#dde4e3; --amber:#b77b1d; --red:#b64b45; --radius:0.65rem; --background:var(--cream); --foreground:var(--ink); --card:var(--paper); --card-foreground:var(--ink); --primary:var(--petrol); --primary-foreground:#fff; --border:var(--line); --input:#d4dfdd; --ring:#147d78; --destructive:var(--red); }
 
-@theme inline { --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px); --color-background:var(--background); --color-foreground:var(--foreground); --color-card:var(--card); --color-card-foreground:var(--card-foreground); --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring); }
+@theme inline { --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px); --color-background:var(--background); --color-foreground:var(--foreground); --color-card:var(--card); --color-card-foreground:var(--card-foreground); --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring); --color-destructive:var(--destructive); }
 
 * { box-sizing:border-box; border-color:var(--border); }
 html { min-width:320px; background:var(--cream); }
