@@ -24,7 +24,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initials } from "./types";
 
-const logo = "/manus-storage/async-images/ifArcNcizPhsSdoYiMnMPV/image-1.webp";
+// Servi depuis client/public.
+const logo = "/akw-logo.png";
 
 type NavItem = {
   href: string;

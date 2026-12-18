@@ -27,8 +27,7 @@ type SmtpError = {
 
 const SMTP_HOST = "smtp.gmail.com";
 const SMTP_PORT = 465;
-const APP_URL = "https://akwgestion-hrmfoesu.manus.space";
-const MESSAGE_ID_DOMAIN = "akwgestion-hrmfoesu.manus.space";
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const MAX_REFERENCE_LENGTH = 160;
 const MAX_AUTHOR_LENGTH = 160;
 const MAX_DATE_LENGTH = 96;
@@ -40,6 +39,37 @@ const EMAIL_PATTERN =
 
 function normalizedEnvironmentValue(value: string | undefined): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+type AppUrl =
+  | { base: string; messageIdDomain: string; errorCode: null }
+  | { errorCode: "app_url_missing" | "app_url_invalid" };
+
+/**
+ * Adresse publique de l'application, lue à chaque envoi dans APP_URL.
+ * HTTPS obligatoire, sauf pour le poste local. Aucune adresse de repli.
+ */
+function appUrl(): AppUrl {
+  const raw = normalizedEnvironmentValue(process.env.APP_URL);
+  if (!raw) return { errorCode: "app_url_missing" };
+  if (/[\s\u0000-\u001f\u007f-\u009f]/.test(raw))
+    return { errorCode: "app_url_invalid" };
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { errorCode: "app_url_invalid" };
+  }
+  const local = LOCAL_HOSTS.has(url.hostname);
+  const secure =
+    url.protocol === "https:" || (url.protocol === "http:" && local);
+  if (!secure || url.username || url.password || url.search || url.hash)
+    return { errorCode: "app_url_invalid" };
+  return {
+    base: `${url.origin}${url.pathname.replace(/\/+$/, "")}`,
+    messageIdDomain: url.hostname,
+    errorCode: null,
+  };
 }
 
 function gmailUser(): string {
@@ -226,7 +256,11 @@ export function buildReviewMessage(
   );
   const submittedAt = normalizeUntrustedText(mail.submittedAt, MAX_DATE_LENGTH);
   const label = kindLabel(mail.kind);
-  const link = `${APP_URL}/affaires/${mail.affairId}`;
+  const app = appUrl();
+  if (app.errorCode !== null) {
+    throw new TypeError("invalid app url");
+  }
+  const link = `${app.base}/affaires/${mail.affairId}`;
 
   return {
     from: safeSender,
@@ -239,7 +273,7 @@ export function buildReviewMessage(
       `Date : ${submittedAt}`,
       `Lien : ${link}`,
     ].join("\n"),
-    messageId: `<akw-review-${mail.id}@${MESSAGE_ID_DOMAIN}>`,
+    messageId: `<akw-review-${mail.id}@${app.messageIdDomain}>`,
   };
 }
 
@@ -247,6 +281,12 @@ export async function sendReviewMail(
   mail: ReviewMail,
   recipient: string
 ): Promise<MailOutcome> {
+  // Sans adresse publique valide, aucun lien fiable : rien n'est envoyé.
+  const app = appUrl();
+  if (app.errorCode !== null) {
+    return { status: "failed", errorCode: app.errorCode };
+  }
+
   const configurationError = configurationErrorCode();
   if (configurationError) {
     return { status: "failed", errorCode: configurationError };

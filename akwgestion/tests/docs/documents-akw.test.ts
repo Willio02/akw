@@ -59,13 +59,25 @@ describe("docs/HYPOTHESES-ECARTEES.md", () => {
     expect(text).toContain("check-submissions.py");
     expect(text).toMatch(/cause n'est pas\s+encore démontrée/);
   });
+
+  it("attribue la preuve sur check-vat.py à Claude, avec le relevé", () => {
+    const text = read(path.join(repo, "docs/HYPOTHESES-ECARTEES.md"));
+    expect(text).not.toMatch(/Constat de Cellou|démonstration de l'échec est celle de Cellou/);
+    expect(text).toMatch(/Relevé de Claude/);
+    expect(text).toMatch(/vat-client`?\s+vers\s+`?vat-supplier/);
+    expect(text).toMatch(/`'0'`[\s\S]*`''`[\s\S]*500\s+ms/);
+    expect(text).toMatch(/390[\s\S]*1280\s+px/);
+  });
 });
 
 describe("requirements.md", () => {
   it("nomme « Annuler » le bouton qui ferme sans changement", () => {
     const text = read(path.join(app, "requirements.md"));
     expect(text).not.toContain("Conserver la pièce");
-    expect(text).toContain("séparée de « Annuler » qui ferme la vérification");
+    expect(text).not.toContain("séparée de « Annuler »");
+    expect(text).toContain(
+      "est disponible dans leurs journaux et dans le dossier. Dans la fenêtre de vérification, un second bouton, lui aussi nommé « Annuler », ferme la fenêtre sans rien changer. La suppression est logique"
+    );
   });
 });
 

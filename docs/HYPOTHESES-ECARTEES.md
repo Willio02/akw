@@ -25,8 +25,11 @@ l'utilisateur.
   option est `Choisir Oui ou Non…`, de valeur vide ; aucune valeur par défaut
   n'est passée à `onChange`. Le texte d'aide (lignes 73-74) le dit : « Aucun
   choix n'est appliqué sans votre sélection. »
-- Constat de Cellou : l'échec vient du script, qui lit l'écran trop tôt, avant
-  que React ait rendu le nouvel état.
+- Relevé de Claude, en exécutant le script : au passage de `vat-client` vers
+  `vat-supplier`, le champ vaut `'0'` à la première lecture, puis `''` après
+  500 ms. Avec cette attente, le script réussit à 390 et à 1280 px. L'échec
+  vient donc du script, qui lit l'écran trop tôt, avant que React ait rendu le
+  nouvel état.
 
 Dans le script, les lectures qui n'attendent pas le rendu sont :
 
@@ -41,8 +44,8 @@ Dans le script, les lectures qui n'attendent pas le rendu sont :
 corriger `VatChoice` pour faire passer ce script. Le script n'a pas été
 corrigé : ce sera un travail séparé, avec son propre test.
 
-**Limite.** L'agent n'a pas rejoué le script : Python et Playwright ne sont
-pas installés sur le poste. La démonstration de l'échec est celle de Cellou.
+**Limite.** Le relevé n'a pas été refait sur le poste de Cellou, où Python et
+Playwright ne sont pas installés.
 
 ### Même famille, cause non démontrée : `check-submissions.py`
 

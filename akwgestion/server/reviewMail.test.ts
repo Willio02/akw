@@ -18,6 +18,7 @@ import {
 const recipient = "principal@example.com";
 const sender = "akw@example.com";
 const appPassword = "abcdefghijklmnop";
+const appUrl = "https://akw.example.com";
 const mail: ReviewMail = {
   id: "a".repeat(64),
   kind: "factureClient",
@@ -41,12 +42,14 @@ function makeTransport(overrides: Partial<Transporter> = {}): Transporter {
 beforeEach(() => {
   process.env.AKW_GMAIL_USER = sender;
   process.env.AKW_GMAIL_APP_PASSWORD = appPassword;
+  process.env.APP_URL = appUrl;
   nodemailerMock.createTransport.mockReset();
 });
 
 afterEach(() => {
   delete process.env.AKW_GMAIL_USER;
   delete process.env.AKW_GMAIL_APP_PASSWORD;
+  delete process.env.APP_URL;
 });
 
 describe("gmailConfigurationReady", () => {
@@ -79,9 +82,9 @@ describe("buildReviewMessage", () => {
         "Référence : FC-2026-001",
         "Auteur : opérateur@example.com",
         "Date : 2026-12-14T15:39:49.000Z",
-        "Lien : https://akwgestion-hrmfoesu.manus.space/affaires/123e4567-e89b-12d3-a456-426614174000",
+        "Lien : https://akw.example.com/affaires/123e4567-e89b-12d3-a456-426614174000",
       ].join("\n"),
-      messageId: `<akw-review-${"a".repeat(64)}@akwgestion-hrmfoesu.manus.space>`,
+      messageId: `<akw-review-${"a".repeat(64)}@akw.example.com>`,
     });
     expect(message).not.toHaveProperty("html");
     expect(message).not.toHaveProperty("attachments");

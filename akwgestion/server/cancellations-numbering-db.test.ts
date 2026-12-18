@@ -480,6 +480,8 @@ suite("Annulations et numérotation — intégration SQL éphémère", () => {
     seedsAllowed = true;
     vi.stubEnv("AKW_GMAIL_USER", "sender@example.invalid");
     vi.stubEnv("AKW_GMAIL_APP_PASSWORD", "abcdefghijklmnop");
+    // Sans APP_URL, aucun e-mail n'est envoyé (app_url_missing).
+    vi.stubEnv("APP_URL", "https://akw.example.invalid");
     configureSmtp();
   });
 
