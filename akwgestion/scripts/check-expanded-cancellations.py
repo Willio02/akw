@@ -54,7 +54,7 @@ with sync_playwright() as p:
             dialog.get_by_text(reference, exact=False).wait_for()
         fill(dialog, 'CMD-LOCAL', 'Commande et pièces liées saisies par erreur')
         assert dialog.get_by_role('button', name='Confirmer l’annulation', exact=True).is_disabled()
-        dialog.get_by_role('button', name='Conserver la pièce', exact=True).click()
+        dialog.get_by_role('button', name='Annuler', exact=True).click()
         assert page.evaluate('window.localSubmissionRecords.every(r => !r.archived)')
         assert page.evaluate('window.lastCancellation === undefined')
 

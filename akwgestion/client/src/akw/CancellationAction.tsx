@@ -266,7 +266,7 @@ export function CancellationAction({
               disabled={cancel.isPending}
               onClick={() => setOpen(false)}
             >
-              Conserver la pièce
+              Annuler
             </Button>
             <Button
               type="button"

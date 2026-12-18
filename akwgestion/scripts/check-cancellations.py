@@ -84,7 +84,7 @@ with sync_playwright() as p:
         dialog.get_by_label('Raison de l’annulation', exact=False).fill('Commande incorrecte')
         dialog.get_by_label('Recopiez la référence', exact=False).fill('CMD-LOCAL')
         assert dialog.get_by_role('button', name='Confirmer l’annulation', exact=True).is_disabled()
-        dialog.get_by_role('button', name='Conserver la pièce', exact=True).click()
+        dialog.get_by_role('button', name='Annuler', exact=True).click()
         page.evaluate('window.resetSubmission(18)')
         mode('detail')
         cancel('Annuler le devis DEV-LOCAL', 'DEV-LOCAL', 'Client a retiré sa demande')
