@@ -65,10 +65,12 @@ type CookieResponse = Response & {
   ) => Response;
 };
 
+// SameSite=Lax : AKW n'est plus affichée dans l'iframe de l'aperçu Manus ;
+// les cookies ne partent plus avec les requêtes d'autres sites.
 const sessionCookieOptions = () => ({
   httpOnly: true,
   path: "/",
-  sameSite: "none" as const,
+  sameSite: "lax" as const,
   secure: true,
   maxAge: SESSION_TTL_MS,
 });
@@ -76,7 +78,7 @@ const sessionCookieOptions = () => ({
 const csrfCookieOptions = () => ({
   httpOnly: false,
   path: "/",
-  sameSite: "none" as const,
+  sameSite: "lax" as const,
   secure: true,
   maxAge: SESSION_TTL_MS,
 });
