@@ -1,0 +1,184 @@
+# Contrôle automatique d'AKW Gestion (application dans akwgestion/).
+# - verifications : types, tests unitaires et build de production.
+# - tests-base    : les 5 fichiers server/*-db.test.ts, chacun sur une base
+#                   MySQL 8.4 neuve et migrée. Aucun secret GitHub : le mot de
+#                   passe ci-dessous est jetable et n'existe que dans ce conteneur.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: akwgestion
+
+jobs:
+  verifications:
+    name: Types, tests et build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pnpm (version lue dans packageManager, 10.18.0)
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: akwgestion/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: akwgestion/pnpm-lock.yaml
+
+      - run: pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+
+  tests-base:
+    name: Tests de base (MySQL 8.4)
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Mot de passe jetable, propre à ce contrôle. Ce n'est pas un secret.
+          MYSQL_ROOT_PASSWORD: akw-ci-jetable
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pakw-ci-jetable"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      MYSQL_PWD: akw-ci-jetable
+      DB_TEST_FILES: >-
+        server/cancellations-numbering-db.test.ts
+        server/catalog-db.test.ts
+        server/parties-db.test.ts
+        server/reference-links-db.test.ts
+        server/review-notifications-db.test.ts
+      MIN_DB_TESTS: "61"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pnpm (version lue dans packageManager, 10.18.0)
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: akwgestion/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: akwgestion/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Liste des fichiers de base à jour
+        run: |
+          expected=$(printf '%s\n' $DB_TEST_FILES | sort)
+          actual=$(ls server/*-db.test.ts | sort)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::La liste DB_TEST_FILES ne correspond pas à server/*-db.test.ts"
+            diff <(echo "$expected") <(echo "$actual") || true
+            exit 1
+          fi
+
+      # Chaque fichier tourne sur sa propre base neuve. La boucle continue
+      # après un échec ; l'étape suivante décide du résultat.
+      - name: Exécuter chaque fichier sur une base neuve
+        env:
+          MANUS_WEBDEV_TEST_ACTIVE: "1"
+        run: |
+          mkdir -p db-reports
+          i=0
+          for file in $DB_TEST_FILES; do
+            i=$((i + 1))
+            db="akw_ci_${i}"
+            name=$(basename "$file" .test.ts)
+            echo "::group::${file} sur la base ${db}"
+            mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE \`${db}\`"
+            export DATABASE_URL="mysql://root:${MYSQL_PWD}@127.0.0.1:3306/${db}"
+            if pnpm db:migrate; then
+              pnpm exec vitest run "$file" \
+                --reporter=default --reporter=json \
+                --outputFile.json="db-reports/${name}.json" \
+                || echo "::error file=akwgestion/${file}::Échec des tests de ${file}"
+            else
+              echo "::error file=akwgestion/${file}::Migration échouée pour ${file}"
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Bilan des tests de base (rapports JSON de Vitest)
+        if: always()
+        run: |
+          node --input-type=module <<'EOF'
+          import { appendFileSync, existsSync, readFileSync } from "node:fs";
+          import path from "node:path";
+
+          const files = process.env.DB_TEST_FILES.trim().split(/\s+/);
+          const minimum = Number(process.env.MIN_DB_TESTS);
+          const rows = [];
+          const failures = [];
+          const problems = [];
+          let passed = 0, failed = 0, skipped = 0;
+
+          for (const file of files) {
+            const report = path.join("db-reports", `${path.basename(file, ".test.ts")}.json`);
+            if (!existsSync(report)) {
+              problems.push(`${file} : aucun rapport JSON (migration ou exécution interrompue)`);
+              rows.push(`| ${file} | – | – | – | rapport absent |`);
+              continue;
+            }
+            const json = JSON.parse(readFileSync(report, "utf8"));
+            const p = json.numPassedTests, f = json.numFailedTests;
+            const s = json.numPendingTests + json.numTodoTests;
+            passed += p; failed += f; skipped += s;
+            rows.push(`| ${file} | ${p} | ${f} | ${s} | ${f || s ? "à corriger" : "ok"} |`);
+            for (const suite of json.testResults) {
+              if (suite.status === "failed" && !suite.assertionResults.some(a => a.status === "failed"))
+                failures.push(`${file} : ${String(suite.message || "échec du fichier").split("\n")[0]}`);
+              for (const a of suite.assertionResults)
+                if (a.status === "failed")
+                  failures.push(`${file} > ${a.title} : ${String(a.failureMessages?.[0] ?? "").split("\n")[0]}`);
+            }
+          }
+
+          const executed = passed + failed;
+          if (failed > 0) problems.push(`${failed} test(s) de base en échec`);
+          if (skipped > 0) problems.push(`${skipped} test(s) de base ignoré(s) : interdit`);
+          if (executed < minimum) problems.push(`${executed} test(s) de base exécutés, minimum ${minimum}`);
+
+          const summary = [
+            "## Tests de base MySQL 8.4",
+            "",
+            "| Fichier | Réussis | Échecs | Ignorés | État |",
+            "| --- | --- | --- | --- | --- |",
+            ...rows,
+            `| **Total** | **${passed}** | **${failed}** | **${skipped}** | exécutés : ${executed} / minimum ${minimum} |`,
+            "",
+            ...(failures.length ? ["### Échecs", "", ...failures.map(x => `- ${x}`), ""] : []),
+            ...(problems.length ? ["### Contrôle rouge", "", ...problems.map(x => `- ${x}`)] : ["Contrôle vert."]),
+          ].join("\n");
+          console.log(summary);
+          if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+          for (const problem of problems) console.log(`::error::${problem}`);
+          process.exit(problems.length ? 1 : 0);
+          EOF
+
+      - name: Conserver les rapports JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-base
+          path: akwgestion/db-reports/
+          if-no-files-found: warn
