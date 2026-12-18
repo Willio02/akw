@@ -64,3 +64,32 @@ describe("commit 1 : modules serveur Manus inutilisés", () => {
     ]);
   });
 });
+
+function source(file: string) {
+  return readFileSync(path.join(app, file), "utf8");
+}
+
+describe("commit 2 : OAuth et SDK Manus", () => {
+  it("sont retirés et plus importés", () => {
+    expectRemoved([
+      "server/_core/sdk.ts",
+      "server/_core/oauth.ts",
+      "server/_core/cookies.ts",
+      "server/_core/types/manusTypes.ts",
+    ]);
+  });
+
+  it("protectedProcedure, adminProcedure, le champ user et les fonctions users ont disparu", () => {
+    const trpc = source("server/_core/trpc.ts");
+    expect(trpc).not.toMatch(/protectedProcedure|adminProcedure|ctx\.user/);
+    expect(trpc).toMatch(/export const publicProcedure/);
+    expect(source("server/_core/context.ts")).not.toMatch(/\buser\s*:/);
+    const db = source("server/db.ts");
+    expect(db).not.toMatch(/upsertUser|getUserByOpenId|ownerOpenId/);
+    expect(db).toMatch(/export async function getDb/);
+  });
+
+  it("contrôle : la table users et son schéma restent, sans migration", () => {
+    expect(source("drizzle/schema.ts")).toMatch(/export const users = mysqlTable\(\s*"users"/);
+  });
+});

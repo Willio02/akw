@@ -16,7 +16,6 @@ const member = (role: AccountView["role"]): AccountView => ({
   mustChangePassword: false,
 });
 const context = (account: AccountView | null): TrpcContext => ({
-  user: null,
   account,
   csrf: "test-unitaire",
   authSession: null,

@@ -61,7 +61,6 @@ function context(role: AkwRole): TrpcContext {
     account: account(role),
     req: {} as TrpcContext["req"],
     res: {} as TrpcContext["res"],
-    user: null,
     csrf: "test-csrf-token",
     authSession: null,
   };
