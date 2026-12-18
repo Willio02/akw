@@ -1064,6 +1064,11 @@ export function AffairDetailPage({
             affairId={affair.id}
             linkedRecords={[affair, ...currentRecords]}
             onCancel={() => setEditing(null)}
+            account={account}
+            onCancelled={() => {
+              setEditing(null);
+              void detail.refetch();
+            }}
             pending={save.isPending}
             error={save.error ? errorText(save.error) : undefined}
             onSubmit={payload =>
