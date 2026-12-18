@@ -9,7 +9,7 @@ describe('AKW logout',()=>{
     const ctx:TrpcContext={user:null,account:null,csrf:'unit-only',authSession:null,req:{method:'POST',headers:{}} as TrpcContext['req'],res:{clearCookie(name:string,options:Record<string,unknown>){cleared.push({name,options});}} as TrpcContext['res']};
     expect(await appRouter.createCaller(ctx).auth.logout()).toEqual({success:true});
     expect(cleared.map(c=>c.name)).toEqual([SESSION_COOKIE_NAME,CSRF_COOKIE_NAME]);
-    expect(cleared[0].options).toMatchObject({maxAge:-1,secure:true,sameSite:'none',httpOnly:true,path:'/'});
-    expect(cleared[1].options).toMatchObject({maxAge:-1,secure:true,sameSite:'none',httpOnly:false,path:'/'});
+    expect(cleared[0].options).toMatchObject({maxAge:-1,secure:true,sameSite:'lax',httpOnly:true,path:'/'});
+    expect(cleared[1].options).toMatchObject({maxAge:-1,secure:true,sameSite:'lax',httpOnly:false,path:'/'});
   });
 });

@@ -16,6 +16,7 @@ import {
 import { publicProcedure, router } from "./_core/trpc";
 import { akwAudit } from "../drizzle/akwSchema";
 import { assertActivationAllowed } from "./activation";
+import { visitorAddress } from "./proxy";
 
 function scryptAsync(
   password: string,
@@ -64,10 +65,12 @@ type CookieResponse = Response & {
   ) => Response;
 };
 
+// SameSite=Lax : AKW n'est plus affichée dans l'iframe de l'aperçu Manus ;
+// les cookies ne partent plus avec les requêtes d'autres sites.
 const sessionCookieOptions = () => ({
   httpOnly: true,
   path: "/",
-  sameSite: "none" as const,
+  sameSite: "lax" as const,
   secure: true,
   maxAge: SESSION_TTL_MS,
 });
@@ -75,7 +78,7 @@ const sessionCookieOptions = () => ({
 const csrfCookieOptions = () => ({
   httpOnly: false,
   path: "/",
-  sameSite: "none" as const,
+  sameSite: "lax" as const,
   secure: true,
   maxAge: SESSION_TTL_MS,
 });
@@ -277,11 +280,8 @@ async function installationReady(): Promise<boolean> {
 }
 
 function reliableRemoteAddress(req: Request): string {
-  // Do not use x-forwarded-for or another browser-controlled header as the limiter key.
-  const socketAddress = req.socket?.remoteAddress;
-  if (socketAddress) return socketAddress;
-  const connectionAddress = req.connection?.remoteAddress;
-  return connectionAddress || "unknown";
+  // x-forwarded-for n'est lu qu'à travers TRUST_PROXY_HOPS (server/proxy.ts).
+  return visitorAddress(req);
 }
 
 async function loadAttempt(emailHash: string, ipHash: string) {
