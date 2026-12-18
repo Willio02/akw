@@ -17,11 +17,19 @@ async function startServer() {
   configureTrustProxy(app, proxyHops);
   const server = createServer(app);
 
-  // Preview is HTTPS at the browser even when the app receives an internal HTTP hop.
-  // Keep the limit bounded and do not add X-Frame-Options, which breaks Preview embeds.
+  // AKW ne s'affiche dans aucune iframe, y compris l'aperçu Manus, qui ne
+  // fonctionne donc plus : X-Frame-Options et frame-ancestors l'interdisent.
+  // HSTS seulement en production, servie en HTTPS. Une politique CSP complète
+  // reste à écrire.
+  app.disable("x-powered-by");
+  const production = process.env.NODE_ENV === "production";
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
+    if (production)
+      res.setHeader("Strict-Transport-Security", "max-age=31536000");
     if (_req.path.startsWith("/api/"))
       res.setHeader("Cache-Control", "no-store");
     next();
