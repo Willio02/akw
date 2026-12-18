@@ -66,6 +66,10 @@ export function notificationView(
       "L’adresse du compte administrateur principal est au format invalide.",
     principal_unavailable:
       "Le compte administrateur principal actif est introuvable.",
+    app_url_missing:
+      "L’adresse publique de l’application (APP_URL) n’est pas définie sur cet environnement : l’e-mail n’a pas été envoyé. Le document reste soumis ; le principal pourra reprendre la notification une fois l’adresse définie.",
+    app_url_invalid:
+      "L’adresse publique de l’application (APP_URL) est invalide : elle doit commencer par https:// (http:// n’est admis qu’en local). L’e-mail n’a pas été envoyé ; le document reste soumis et le principal pourra reprendre la notification une fois l’adresse corrigée.",
   };
   return {
     id: row.id,

@@ -64,6 +64,7 @@ const PRINCIPAL_EMAIL = "principal-review@example.invalid";
 const OPERATIONS_EMAIL = "preparateur-operations@example.invalid";
 const FINANCE_EMAIL = "preparateur-finance@example.invalid";
 const TEST_DATE = new Date("2026-12-14T12:00:00.000Z");
+const APP_URL = "https://akw.example.invalid";
 
 let db: NonNullable<Awaited<ReturnType<typeof getDb>>>;
 let seedsAllowed = false;
@@ -445,6 +446,7 @@ suite("Notifications de soumission review — intégration SQL éphémère", () 
 
     vi.stubEnv("AKW_GMAIL_USER", "sender@example.invalid");
     vi.stubEnv("AKW_GMAIL_APP_PASSWORD", "abcdefghijklmnop");
+    vi.stubEnv("APP_URL", APP_URL);
     installSmtpMock();
   });
 
@@ -1028,6 +1030,40 @@ suite("Notifications de soumission review — intégration SQL éphémère", () 
     });
     expect(sentMessages).toHaveLength(1);
     expect(sentMessages[0].to).toBe(PRINCIPAL_EMAIL);
+  });
+
+  it("APP_URL absente : soumission conservée, échec explicite affiché, puis reprise par le principal", async () => {
+    vi.stubEnv("APP_URL", "");
+    try {
+      await submit(IDS.clientInvoice, "finance");
+      const [row] = await notificationsFor(IDS.clientInvoice);
+      expect(row).toMatchObject({
+        status: "failed",
+        errorCode: "app_url_missing",
+        attempts: 1,
+      });
+      expect((await record(IDS.clientInvoice)).data._reviewState).toBe(
+        "pending"
+      );
+      expect(smtp.createTransport).not.toHaveBeenCalled();
+
+      const view = await caller("principal").notifications.status({
+        recordId: IDS.clientInvoice,
+      });
+      expect(view).toMatchObject({ status: "failed", canRetry: true });
+      expect(view?.message).toContain("APP_URL");
+
+      vi.stubEnv("APP_URL", APP_URL);
+      const result = await retryPrincipal(row.id);
+      expect(result).toMatchObject({ status: "accepted", attempts: 2 });
+      expect(sentMessages).toHaveLength(1);
+      expect(String(sentMessages[0].text)).toContain(
+        `Lien : ${APP_URL}/affaires/`
+      );
+      expect(sentMessages[0].messageId).toContain("@akw.example.invalid>");
+    } finally {
+      vi.stubEnv("APP_URL", APP_URL);
+    }
   });
 
   it("contrôle les droits de configuration/status et refuse la reprise d’une notification acceptée", async () => {
