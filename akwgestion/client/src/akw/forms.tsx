@@ -31,6 +31,7 @@ import { Link } from "wouter";
 import { computeSummary } from "@shared/calculations";
 import { VatChoice } from "./VatChoice";
 import { CommandLinesEditor } from "./CommandLinesEditor";
+import { CancellationAction } from "./CancellationAction";
 import { parseCommandLines, commandLinesHT } from "@shared/commandLines";
 import { isActiveRecord } from "@shared/cancellations";
 import {
@@ -309,6 +310,10 @@ type RecordFormProps = {
   pending?: boolean;
   error?: string;
   readOnly?: boolean;
+  /** Compte connecté : requis pour proposer « Annuler l’affaire ». */
+  account?: AccountView;
+  /** Appelé après l’annulation réussie de l’affaire depuis ce formulaire. */
+  onCancelled?: () => void;
 };
 const paymentMap: Record<string, RecordKind[]> = {
   Client: ["factureClient"],
@@ -327,6 +332,8 @@ export function RecordForm({
   pending,
   error,
   readOnly = false,
+  account,
+  onCancelled,
 }: RecordFormProps) {
   const [reference, setReference] = useState(record?.reference || "");
   const [form, setForm] = useState<RecordData>(record?.data || {});
@@ -812,6 +819,19 @@ export function RecordForm({
         </div>
       ) : (
         <div className="record-form-actions">
+          {kind === "affaire" &&
+            record &&
+            isActiveRecord(record) &&
+            account &&
+            onCancelled && (
+              <CancellationAction
+                account={account}
+                record={record}
+                target="affaire"
+                disabled={pending}
+                onChanged={onCancelled}
+              />
+            )}
           <Button
             type="button"
             variant="outline"

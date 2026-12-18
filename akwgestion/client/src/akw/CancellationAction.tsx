@@ -74,11 +74,14 @@ export function CancellationAction({
   record,
   target,
   onChanged,
+  disabled = false,
 }: {
   account: AccountView;
   record: AkwRecord;
   target: CancellationTarget;
   onChanged: () => void;
+  /** Désactive l'ouverture, par exemple pendant la sauvegarde d'un formulaire. */
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -150,6 +153,7 @@ export function CancellationAction({
         variant="outline"
         className="text-red-700"
         aria-label={`Annuler ${actionLabels[target]} ${reference}`}
+        disabled={disabled}
         onClick={openDialog}
       >
         <Ban size={14} /> Annuler {actionLabels[target]}
