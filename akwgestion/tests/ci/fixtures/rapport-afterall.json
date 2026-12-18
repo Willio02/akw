@@ -1,0 +1,49 @@
+{
+  "numTotalTestSuites": 1,
+  "numPassedTestSuites": 0,
+  "numFailedTestSuites": 1,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 1,
+  "numPassedTests": 1,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1797606267760,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": [],
+          "fullName": "réussit",
+          "status": "passed",
+          "title": "réussit",
+          "duration": 2.002999999999929,
+          "failureMessages": [],
+          "meta": {}
+        }
+      ],
+      "startTime": 1797606268704,
+      "endTime": 1797606268706.003,
+      "status": "failed",
+      "message": "échec volontaire dans afterAll",
+      "name": "/repo/akwgestion/tests/zz-afterall-probe.test.ts"
+    }
+  ]
+}
