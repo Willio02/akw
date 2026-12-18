@@ -5,12 +5,16 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { publicPlatformScript } from "./publicConfig";
 import { initializePrincipal } from "../accounts";
 import { registerHealth } from "../health";
+import { configureTrustProxy, trustProxyHops } from "../proxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
 async function startServer() {
+  // Lu en premier : une valeur invalide arrête le démarrage.
+  const proxyHops = trustProxyHops(process.env.TRUST_PROXY_HOPS);
   const app = express();
+  configureTrustProxy(app, proxyHops);
   const server = createServer(app);
 
   // Preview is HTTPS at the browser even when the app receives an internal HTTP hop.

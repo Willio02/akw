@@ -16,6 +16,7 @@ import {
 import { publicProcedure, router } from "./_core/trpc";
 import { akwAudit } from "../drizzle/akwSchema";
 import { assertActivationAllowed } from "./activation";
+import { visitorAddress } from "./proxy";
 
 function scryptAsync(
   password: string,
@@ -277,11 +278,8 @@ async function installationReady(): Promise<boolean> {
 }
 
 function reliableRemoteAddress(req: Request): string {
-  // Do not use x-forwarded-for or another browser-controlled header as the limiter key.
-  const socketAddress = req.socket?.remoteAddress;
-  if (socketAddress) return socketAddress;
-  const connectionAddress = req.connection?.remoteAddress;
-  return connectionAddress || "unknown";
+  // x-forwarded-for n'est lu qu'à travers TRUST_PROXY_HOPS (server/proxy.ts).
+  return visitorAddress(req);
 }
 
 async function loadAttempt(emailHash: string, ipHash: string) {
