@@ -124,7 +124,7 @@ describe("AKW context cookies", () => {
     expect(captured.cookies[0]?.name).toBe(CSRF_COOKIE_NAME);
     expect(captured.cookies[0]?.options).toMatchObject({
       secure: true,
-      sameSite: "none",
+      sameSite: "lax",
       httpOnly: false,
     });
   });
