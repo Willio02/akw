@@ -4,6 +4,7 @@ import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { publicPlatformScript } from "./publicConfig";
 import { initializePrincipal } from "../accounts";
+import { registerHealth } from "../health";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -24,7 +25,7 @@ async function startServer() {
   app.use(express.json({ limit: "3mb" }));
   app.use(express.urlencoded({ limit: "3mb", extended: true }));
 
-  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  registerHealth(app);
   app.get("/api/platform/config.js", (_req, res) => {
     res
       .set("Cache-Control", "no-store")

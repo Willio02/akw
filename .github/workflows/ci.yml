@@ -1,6 +1,6 @@
 # Contrôle automatique d'AKW Gestion (application dans akwgestion/).
 # - verifications : types, tests unitaires et build de production.
-# - tests-base    : les 5 fichiers server/*-db.test.ts, chacun sur une base
+# - tests-base    : les 6 fichiers server/*-db.test.ts, chacun sur une base
 #                   MySQL 8.4 neuve et migrée. Aucun secret GitHub : le mot de
 #                   passe ci-dessous est jetable et n'existe que dans ce conteneur.
 name: CI
@@ -62,10 +62,11 @@ jobs:
       DB_TEST_FILES: >-
         server/cancellations-numbering-db.test.ts
         server/catalog-db.test.ts
+        server/health-db.test.ts
         server/parties-db.test.ts
         server/reference-links-db.test.ts
         server/review-notifications-db.test.ts
-      MIN_DB_TESTS: "61"
+      MIN_DB_TESTS: "62"
     steps:
       - uses: actions/checkout@v4
 
