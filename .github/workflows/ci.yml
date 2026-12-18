@@ -143,7 +143,11 @@ jobs:
             const p = json.numPassedTests, f = json.numFailedTests;
             const s = json.numPendingTests + json.numTodoTests;
             passed += p; failed += f; skipped += s;
-            rows.push(`| ${file} | ${p} | ${f} | ${s} | ${f || s ? "à corriger" : "ok"} |`);
+            // Un échec hors test (afterAll, import, collecte) laisse numFailedTests à 0
+            // mais met success à false : il doit rendre le contrôle rouge.
+            if (json.success === false)
+              problems.push(`${file} : success=false dans le rapport Vitest (échec hors test, p. ex. afterAll)`);
+            rows.push(`| ${file} | ${p} | ${f} | ${s} | ${f || s || json.success === false ? "à corriger" : "ok"} |`);
             for (const suite of json.testResults) {
               if (suite.status === "failed" && !suite.assertionResults.some(a => a.status === "failed"))
                 failures.push(`${file} : ${String(suite.message || "échec du fichier").split("\n")[0]}`);
