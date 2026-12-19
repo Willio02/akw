@@ -1,5 +1,7 @@
 packages:
   - .
+# Les scripts écrivent NODE_ENV=... : sous Windows, cmd.exe ne le comprend pas.
+shellEmulator: true
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch
 overrides:
