@@ -72,9 +72,9 @@ avec le pilote mysql2. Celui-ci refuse l'authentification
 `caching_sha2_password` de MySQL 8 sur une connexion sans TLS
 (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`) :
 
-- **production** : TLS avec vérification du certificat du serveur. Cellou
-  ajoute `?ssl=%7B%22rejectUnauthorized%22%3Atrue%7D` à la fin de
-  `DATABASE_URL` (soit `ssl={"rejectUnauthorized":true}`) ;
+- **production** : TLS avec vérification du certificat et du nom du serveur. Cellou
+  ajoute `?ssl=%7B%22rejectUnauthorized%22%3Atrue%2C%22verifyIdentity%22%3Atrue%7D` à la fin de
+  `DATABASE_URL` (soit `ssl={"rejectUnauthorized":true,"verifyIdentity":true}`) ;
 - `allowPublicKeyRetrieval=true` est réservé au poste local et au contrôle
   GitHub, sur des bases jetables. **Jamais en production.**
 
