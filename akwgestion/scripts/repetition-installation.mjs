@@ -152,6 +152,10 @@ async function main() {
 
   const again = operate(["dist/authorize-activation.js", digest]);
   check(again.code === 1, `seconde autorisation : code ${again.code}, 1 attendu`);
+  check(
+    again.output === "Le principal est déjà initialisé. Aucune nouvelle invitation autorisée.",
+    `seconde autorisation : message inattendu — ${again.output}`
+  );
   ok(`seconde autorisation refusée (code 1 : ${again.output})`);
 
   const intruder = browser();

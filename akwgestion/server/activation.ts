@@ -3,8 +3,11 @@ import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "./db";
 import { akwAccounts, akwInstallation } from "../drizzle/authSchema";
+import { OperatorRefusal } from "./operatorRefusal";
 
 export const ACTIVATION_TTL_MS = 30 * 60 * 1000;
+export const PRINCIPAL_ALREADY_INITIALIZED =
+  "Le principal est déjà initialisé. Aucune nouvelle invitation autorisée.";
 export type ActivationSlot = {
   principalId: number | null;
   activationTokenHash: string | null;
@@ -64,9 +67,7 @@ export async function authorizeActivationDigest(digest: string) {
       .where(eq(akwAccounts.role, "principal"))
       .limit(1);
     if (principal || slot.principalId)
-      throw new Error(
-        "Le principal est déjà initialisé. Aucune nouvelle invitation autorisée."
-      );
+      throw new OperatorRefusal(PRINCIPAL_ALREADY_INITIALIZED);
     const expiresAt = new Date(Date.now() + ACTIVATION_TTL_MS);
     await tx
       .update(akwInstallation)
