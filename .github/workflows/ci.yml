@@ -306,3 +306,69 @@ jobs:
             || { docker logs "$CONTAINER"; exit 1; }
           docker logs "$CONTAINER" 2>&1 | tail -5
           docker rm -f "$CONTAINER"
+
+      # Vérification de docs/INSTALLATION.md : MySQL qui exige TLS, certificat
+      # signé par une autorité privée, pour le seul nom mysql-akw.test.
+      # rejectUnauthorized reste true ; NODE_EXTRA_CA_CERTS fait connaître
+      # l'autorité à Node ; verifyIdentity fait vérifier le nom par mysql2.
+      - name: "TLS MySQL avec autorité privée : NODE_EXTRA_CA_CERTS et verifyIdentity"
+        run: |
+          mkdir -p "$RUNNER_TEMP/certs" && cd "$RUNNER_TEMP/certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=AKW CI autorite privee" \
+            -keyout ca-key.pem -out ca.pem 2>/dev/null
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=mysql-akw.test" \
+            -keyout server-key.pem -out server.csr 2>/dev/null
+          printf 'subjectAltName=DNS:mysql-akw.test\n' > san.ext
+          openssl x509 -req -in server.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial \
+            -days 2 -extfile san.ext -out server-cert.pem 2>/dev/null
+          chmod 644 ./*.pem
+          docker run -d --name mysql-tls -p 3307:3306 \
+            -e MYSQL_ROOT_PASSWORD=akw-ci-jetable -e MYSQL_DATABASE=akw_tls \
+            -v "$RUNNER_TEMP/certs:/certs:ro" mysql:8.4 \
+            --ssl-ca=/certs/ca.pem --ssl-cert=/certs/server-cert.pem \
+            --ssl-key=/certs/server-key.pem --require-secure-transport=ON
+          until docker exec mysql-tls mysqladmin ping -h 127.0.0.1 -u sonde --silent 2>/dev/null; do sleep 2; done
+          VERIFIE='%7B%22rejectUnauthorized%22%3Atrue%2C%22verifyIdentity%22%3Atrue%7D'
+          CHAINE_SEULE='%7B%22rejectUnauthorized%22%3Atrue%7D'
+          url() { echo "mysql://root:akw-ci-jetable@$1:3307/akw_tls?ssl=$2"; }
+          essai() { # essai <hôte> <ssl> <avec autorité : oui|non>
+            ca=(); [ "$3" = oui ] && ca=(-v "$RUNNER_TEMP/certs/ca.pem:/etc/akw/ca-mysql.pem:ro" -e NODE_EXTRA_CA_CERTS=/etc/akw/ca-mysql.pem)
+            docker run --rm --network host --add-host mysql-akw.test:127.0.0.1 --add-host autre-nom.test:127.0.0.1 \
+              "${ca[@]}" -e DATABASE_URL="$(url "$1" "$2")" "$IMAGE" node dist/migrate.js 2>&1
+          }
+          attendu() { # attendu <réussite|échec> <libellé> <essai...>
+            want=$1; label=$2; shift 2
+            if out=$(essai "$@"); then got=réussite; else got=échec; fi
+            echo "${label} : ${got} — ${out}"
+            [ "$got" = "$want" ] || { echo "::error::${label} : ${want} attendue"; exit 1; }
+          }
+          attendu échec    "A. autorité inconnue de Node"               mysql-akw.test "$VERIFIE" non
+          attendu réussite "B. NODE_EXTRA_CA_CERTS, nom du certificat"  mysql-akw.test "$VERIFIE" oui
+          attendu réussite "C. rejectUnauthorized seul, autre nom (nom non vérifié)" autre-nom.test "$CHAINE_SEULE" oui
+          attendu échec    "D. verifyIdentity, autre nom"               autre-nom.test "$VERIFIE" oui
+          docker rm -f mysql-tls
+
+      # Vérification de docs/HYPOTHESES-ECARTEES.md (run #19) : sans TLS ni
+      # allowPublicKeyRetrieval, mysql2 échoue sur un serveur neuf, réussit
+      # après une connexion TLS du client mysql (cache d'authentification du
+      # serveur), et échoue de nouveau après un redémarrage de MySQL.
+      - name: "mysql2 sans TLS : cache d'authentification et redémarrage"
+        run: |
+          docker run -d --name mysql-cache -p 3308:3306 \
+            -e MYSQL_ROOT_PASSWORD=akw-ci-jetable -e MYSQL_DATABASE=akw_cache mysql:8.4
+          attendre() { until docker exec mysql-cache mysqladmin ping -h 127.0.0.1 -u sonde --silent 2>/dev/null; do sleep 2; done; }
+          PLAIN_URL='mysql://root:akw-ci-jetable@127.0.0.1:3308/akw_cache'
+          essai() { docker run --rm --network host -e DATABASE_URL="$PLAIN_URL" "$IMAGE" node dist/migrate.js 2>&1; }
+          attendre
+          out=$(essai) && { echo "::error::Serveur neuf : échec attendu ; ${out}"; exit 1; }
+          echo "1. serveur neuf : ${out}"
+          echo "$out" | grep -q PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED || { echo "::error::Motif inattendu"; exit 1; }
+          mysql -h 127.0.0.1 -P 3308 -uroot --ssl-mode=REQUIRED -N -e "SELECT 'connexion TLS du client mysql du runner'"
+          out=$(essai) || { echo "::error::Après connexion TLS : réussite attendue ; ${out}"; exit 1; }
+          echo "2. après une connexion TLS du client mysql : ${out}"
+          docker restart mysql-cache >/dev/null
+          attendre
+          out=$(essai) && { echo "::error::Après redémarrage : échec attendu ; ${out}"; exit 1; }
+          echo "3. après redémarrage de MySQL : ${out}"
+          echo "$out" | grep -q PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED || { echo "::error::Motif inattendu"; exit 1; }
+          docker rm -f mysql-cache

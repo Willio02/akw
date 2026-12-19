@@ -45,6 +45,21 @@ describe("répétition d'installation dans le contrôle GitHub (lot 3.0)", () =>
     expect(job("image")).toMatch(/node scripts\/repetition-installation\.mjs/);
   });
 
+  it("vérifie TLS avec une autorité privée : NODE_EXTRA_CA_CERTS et verifyIdentity", () => {
+    const image = job("image");
+    expect(image).toMatch(/--require-secure-transport=ON/);
+    expect(image).toMatch(/NODE_EXTRA_CA_CERTS=/);
+    expect(image).toMatch(/verifyIdentity%22%3Atrue/);
+    for (const label of ["A. ", "B. ", "C. ", "D. "]) expect(image).toContain(`"${label}`);
+  });
+
+  it("vérifie la cause du run 19 : cache d'authentification, puis redémarrage de MySQL", () => {
+    const image = job("image");
+    expect(image).toMatch(/docker restart mysql-cache/);
+    expect(image).toMatch(/--ssl-mode=REQUIRED/);
+    expect(image.match(/PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("le script couvre tout le parcours et se lit sans erreur", () => {
     expect(existsSync(script)).toBe(true);
     const source = readFileSync(script, "utf8");
