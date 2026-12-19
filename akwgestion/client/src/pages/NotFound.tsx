@@ -41,16 +41,14 @@ export default function NotFound() {
             </div>
           </div>
 
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
+          <p className="text-sm font-semibold tracking-widest text-slate-500 mb-2">ERREUR 404</p>
 
-          <h2 className="text-xl font-semibold text-slate-700 mb-4">
-            Page Not Found
-          </h2>
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">Page introuvable</h1>
 
           <p className="text-slate-600 mb-8 leading-relaxed">
-            Sorry, the page you are looking for doesn't exist.
+            La page demandée n’existe pas ou a été déplacée.
             <br />
-            It may have been moved or deleted.
+            Vérifiez l’adresse, ou revenez au tableau de bord.
           </p>
 
           <div
@@ -62,7 +60,7 @@ export default function NotFound() {
               className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
             >
               <Home className="w-4 h-4 mr-2" />
-              Go Home
+              Retour au tableau de bord
             </Button>
           </div>
         </CardContent>
