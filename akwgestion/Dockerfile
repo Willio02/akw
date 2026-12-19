@@ -1,7 +1,9 @@
 # Image de production d'AKW Gestion, en trois étapes :
 # - build : toutes les dépendances, puis pnpm build (dist/) ;
 # - prod-deps : les seules dépendances de production ;
-# - image finale : Node.js, dist/ et ces dépendances ; ni pnpm, ni npm, ni
+# - image finale : Node.js, dist/ (serveur et commandes d'exploitation :
+#   migrate.js, authorize-activation.js, check-gmail.js), les migrations
+#   SQL de drizzle/ et ces dépendances ; ni pnpm, ni npm, ni
 #   corepack, ni outil de développement ; utilisateur node, pas root.
 # Vérifiée par le job "Image de production" du contrôle GitHub.
 
@@ -28,6 +30,9 @@ WORKDIR /app
 COPY --chown=root:root package.json ./
 COPY --from=prod-deps --chown=root:root /app/node_modules ./node_modules
 COPY --from=build --chown=root:root /app/dist ./dist
+# Migrations SQL et journal, lus par node dist/migrate.js.
+COPY --from=build --chown=root:root /app/drizzle/meta ./drizzle/meta
+COPY --from=build --chown=root:root /app/drizzle/*.sql ./drizzle/
 USER node
 EXPOSE 3000
 CMD ["node", "dist/index.js"]
