@@ -98,7 +98,7 @@ jobs:
       # après un échec ; l'étape suivante décide du résultat.
       - name: Exécuter chaque fichier sur une base neuve
         env:
-          MANUS_WEBDEV_TEST_ACTIVE: "1"
+          AKW_DB_TESTS: "1"
         run: |
           mkdir -p db-reports
           i=0

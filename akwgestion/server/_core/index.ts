@@ -2,7 +2,6 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { publicPlatformScript } from "./publicConfig";
 import { initializePrincipal } from "../accounts";
 import { registerHealth } from "../health";
 import { configureTrustProxy, trustProxyHops } from "../proxy";
@@ -17,8 +16,8 @@ async function startServer() {
   configureTrustProxy(app, proxyHops);
   const server = createServer(app);
 
-  // AKW ne s'affiche dans aucune iframe, y compris l'aperçu Manus, qui ne
-  // fonctionne donc plus : X-Frame-Options et frame-ancestors l'interdisent.
+  // AKW ne s'affiche dans aucune iframe : X-Frame-Options et frame-ancestors
+  // l'interdisent.
   // HSTS seulement en production, servie en HTTPS. Une politique CSP complète
   // reste à écrire.
   app.disable("x-powered-by");
@@ -38,12 +37,6 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "3mb", extended: true }));
 
   registerHealth(app);
-  app.get("/api/platform/config.js", (_req, res) => {
-    res
-      .set("Cache-Control", "no-store")
-      .type("application/javascript")
-      .send(publicPlatformScript());
-  });
 
   // Migrations are run by the parent deployment before the server starts.
   // This call only performs the guarded, one-time principal initialization.

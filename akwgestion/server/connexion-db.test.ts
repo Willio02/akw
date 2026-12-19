@@ -13,7 +13,7 @@ import {
 } from "../drizzle/authSchema";
 import { startRealServer } from "../tests/support/real-server";
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 
 const PRINCIPAL_ID = 740001;

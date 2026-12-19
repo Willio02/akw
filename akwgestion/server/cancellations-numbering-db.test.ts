@@ -36,7 +36,7 @@ const smtp = vi.hoisted(() => ({
 // Drizzle still execute against the ephemeral SQL database.
 vi.mock("nodemailer", () => smtp);
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 const TEST_DATE = new Date("2026-12-14T12:00:00.000Z");
 
@@ -86,7 +86,6 @@ function context(role: AkwRole): TrpcContext {
     account: account(role),
     req: {} as TrpcContext["req"],
     res: {} as TrpcContext["res"],
-    user: null,
     csrf: "test-csrf-token",
     authSession: null,
   };
@@ -437,7 +436,7 @@ suite("Annulations et numérotation — intégration SQL éphémère", () => {
   beforeAll(async () => {
     if (!process.env.DATABASE_URL)
       throw new Error(
-        "MANUS_WEBDEV_TEST_ACTIVE=1 exige DATABASE_URL fourni par la base éphémère."
+        "AKW_DB_TESTS=1 exige DATABASE_URL fourni par la base éphémère."
       );
     db = (await getDb())!;
     if (!db) throw new Error("La base éphémère est indisponible.");

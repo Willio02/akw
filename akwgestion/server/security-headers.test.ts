@@ -12,7 +12,7 @@ const PUBLIC_DIR = path.join(import.meta.dirname, "_core", "public");
 let createdPublicDir = false;
 
 type Running = { url: string; stop: () => Promise<void> };
-const NO_DB = { DATABASE_URL: "", MANUS_WEBDEV_TEST_ACTIVE: undefined };
+const NO_DB = { DATABASE_URL: "", AKW_DB_TESTS: undefined };
 // Une route d'API, une page servie par le serveur statique.
 const PATHS = ["/api/health", "/", "/affaires/x"];
 

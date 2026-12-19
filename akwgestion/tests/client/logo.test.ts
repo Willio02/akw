@@ -39,8 +39,8 @@ describe("app.config.ts", () => {
     });
   }
 
-  it("n'est lu par aucun fichier de l'application (constat, non supprimé)", () => {
-    expect(existsSync(path.join(app, "app.config.ts"))).toBe(true);
+  it("est supprimé (lot 2.C) et plus aucun fichier n'y fait référence", () => {
+    expect(existsSync(path.join(app, "app.config.ts"))).toBe(false);
     const readers = sources(app).filter(file =>
       /app\.config|logoUrl/.test(readFileSync(file, "utf8"))
     );

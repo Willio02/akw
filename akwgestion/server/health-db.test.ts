@@ -6,7 +6,7 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerHealth } from "./health";
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 
 suite("/api/health sur MySQL", () => {

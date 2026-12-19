@@ -17,7 +17,7 @@ import { akwClients, akwSuppliers } from "../drizzle/partySchema";
 import type { AccountView, AkwRole } from "../shared/akw";
 import type { PartyType } from "../shared/parties";
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 const ACCOUNT_IDS = {
   principal: 720001,
@@ -65,7 +65,6 @@ function context(role: AkwRole): TrpcContext {
     account: account(role),
     req: {} as TrpcContext["req"],
     res: {} as TrpcContext["res"],
-    user: null,
     csrf: "test-csrf-token",
     authSession: null,
   };
@@ -150,7 +149,7 @@ async function party(type: PartyType, id?: string) {
 suite("Parties — intégration SQL éphémère", () => {
   beforeAll(async () => {
     if (!process.env.DATABASE_URL)
-      throw new Error("MANUS_WEBDEV_TEST_ACTIVE=1 exige DATABASE_URL.");
+      throw new Error("AKW_DB_TESTS=1 exige DATABASE_URL.");
     db = (await getDb())!;
     if (!db) throw new Error("La base éphémère est indisponible.");
     const [clients, suppliers, accounts, installation, records, audits] =

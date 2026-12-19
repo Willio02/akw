@@ -1,13 +1,10 @@
 // .env.example : exactement les variables lues par le code, chacune
-// expliquée, avec des valeurs fictives ; les variables Manus à part.
+// expliquée, avec des valeurs fictives.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const app = path.resolve(import.meta.dirname, "../..");
-const MANUS_MARKER = "# --- Manus : à retirer au lot suivant ---";
-/** Lues par les modules Manus sans porter le préfixe MANUS_. */
-const MANUS_UNPREFIXED = ["OWNER_OPEN_ID"];
 
 /** Fichiers de code de l'application, hors tests, dépendances et builds. */
 function codeFiles(): string[] {
@@ -70,8 +67,7 @@ describe("variables lues par le code", () => {
   it("contrôle : le relevé trouve les lectures directes et indirectes", () => {
     const read = variablesReadByCode();
     expect(read.get("APP_URL")).toContain(path.join("server", "reviewMail.ts"));
-    // Lue via un paramètre env (server/_core/publicConfig.ts).
-    expect(read.has("MANUS_OAUTH_PORTAL_URL")).toBe(true);
+    expect(read.has("TRUST_PROXY_HOPS")).toBe(true);
     expect(read.has("DATABASE_URL")).toBe(true);
   });
 });
@@ -97,15 +93,11 @@ describe(".env.example", () => {
       expect(lines[entry.index - 1], entry.name).toMatch(/^# \S/);
   });
 
-  it("range les variables Manus après le repère, à retirer au lot suivant", () => {
-    const { lines, entries } = declared();
-    const marker = lines.indexOf(MANUS_MARKER);
-    expect(marker).toBeGreaterThan(-1);
-    for (const entry of entries) {
-      const manus =
-        entry.name.startsWith("MANUS_") || MANUS_UNPREFIXED.includes(entry.name);
-      expect(entry.index > marker, entry.name).toBe(manus);
-    }
+  it("ne déclare plus aucune variable de la plateforme Manus (lot 2.C)", () => {
+    const { text, entries } = declared();
+    for (const entry of entries)
+      expect(entry.name, entry.name).not.toMatch(/^MANUS_|^OWNER_OPEN_ID$/);
+    expect(text).not.toMatch(/manus/i);
   });
 
   it("n'utilise que des valeurs fictives", () => {

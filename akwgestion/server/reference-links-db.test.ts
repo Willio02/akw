@@ -15,7 +15,7 @@ import { akwArticles } from "../drizzle/catalogSchema";
 vi.mock("./reviewMail", () => ({
   sendReviewMail: vi.fn(async () => ({ status: "accepted", errorCode: null })),
 }));
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 const ACTOR = 820001;
 const caller = (role: AccountView["role"] = "principal") =>
