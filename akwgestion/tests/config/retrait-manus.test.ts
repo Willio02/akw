@@ -22,20 +22,37 @@ function projectFiles(): string[] {
   return walk(app);
 }
 
-/** Fichiers qui importent un module dont le chemin finit par `name`. */
-function importersOf(name: string): string[] {
-  const pattern = new RegExp(
-    `(?:from|import)\\s*\\(?\\s*["'][^"']*/${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`
-  );
+const IMPORT = /(?:\bfrom|\bimport|\brequire|vi\.mock)\s*\(?\s*["']([^"']+)["']/g;
+
+/** Module visé par un import, relatif à l'application et sans extension. */
+function resolveSpecifier(importer: string, specifier: string): string | null {
+  let target: string;
+  if (specifier.startsWith("@/")) target = path.join(app, "client/src", specifier.slice(2));
+  else if (specifier.startsWith("@shared/")) target = path.join(app, "shared", specifier.slice(8));
+  else if (specifier.startsWith(".")) target = path.resolve(path.dirname(importer), specifier);
+  else return null;
+  return path
+    .relative(app, target)
+    .replace(/\\/g, "/")
+    .replace(/\.d\.ts$|\.(ts|tsx|js|mjs)$/, "")
+    .replace(/\/index$/, "");
+}
+
+/** Fichiers qui importent `module` (chemin relatif à l'application, sans extension). */
+function importersOf(module: string): string[] {
   return projectFiles()
-    .filter(file => pattern.test(readFileSync(file, "utf8")))
+    .filter(file =>
+      [...readFileSync(file, "utf8").matchAll(IMPORT)].some(
+        match => resolveSpecifier(file, match[1]) === module
+      )
+    )
     .map(file => path.relative(app, file).replace(/\\/g, "/"));
 }
 
 function expectRemoved(files: string[]) {
   for (const file of files) {
     expect(existsSync(path.join(app, file)), `${file} existe encore`).toBe(false);
-    const module = file.replace(/\.(ts|tsx)$/, "").split("/").slice(-2).join("/");
+    const module = file.replace(/\.d\.ts$|\.(ts|tsx)$/, "");
     expect(importersOf(module), `${file} encore importé`).toEqual([]);
   }
 }
@@ -43,7 +60,9 @@ function expectRemoved(files: string[]) {
 describe("contrôle du détecteur", () => {
   it("trouve un fichier conservé et ses imports", () => {
     expect(existsSync(path.join(app, "server/health.ts"))).toBe(true);
-    expect(importersOf("health")).toContain("server/_core/index.ts");
+    expect(importersOf("server/health")).toContain("server/_core/index.ts");
+    // Par alias : client/src/akw/layout.tsx est importé en @/akw/layout.
+    expect(importersOf("client/src/akw/layout")).toContain("tests/client/logo.test.ts");
   });
 });
 
@@ -91,5 +110,27 @@ describe("commit 2 : OAuth et SDK Manus", () => {
 
   it("contrôle : la table users et son schéma restent, sans migration", () => {
     expect(source("drizzle/schema.ts")).toMatch(/export const users = mysqlTable\(\s*"users"/);
+  });
+});
+
+describe("commit 3 : configuration publique de la plateforme Manus", () => {
+  it("est retirée et plus importée", () => {
+    expectRemoved([
+      "server/_core/publicConfig.ts",
+      "client/src/platform.d.ts",
+      "client/src/const.ts",
+      "shared/const.ts",
+      "client/src/components/Map.tsx",
+      "client/src/components/DashboardLayout.tsx",
+    ]);
+  });
+
+  it("ni route, ni script, ni plugin Vite /api/platform/config.js", () => {
+    for (const file of ["server/_core/index.ts", "client/index.html", "vite.config.ts"])
+      expect(source(file), file).not.toMatch(/platform\/config\.js|__MANUS_CONFIG__/);
+  });
+
+  it("contrôle : la page charge toujours l'application", () => {
+    expect(source("client/index.html")).toContain('src="/src/main.tsx"');
   });
 });

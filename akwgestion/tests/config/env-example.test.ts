@@ -70,8 +70,7 @@ describe("variables lues par le code", () => {
   it("contrôle : le relevé trouve les lectures directes et indirectes", () => {
     const read = variablesReadByCode();
     expect(read.get("APP_URL")).toContain(path.join("server", "reviewMail.ts"));
-    // Lue via un paramètre env (server/_core/publicConfig.ts).
-    expect(read.has("MANUS_OAUTH_PORTAL_URL")).toBe(true);
+    expect(read.has("TRUST_PROXY_HOPS")).toBe(true);
     expect(read.has("DATABASE_URL")).toBe(true);
   });
 });

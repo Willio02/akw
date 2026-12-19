@@ -2,7 +2,6 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { publicPlatformScript } from "./publicConfig";
 import { initializePrincipal } from "../accounts";
 import { registerHealth } from "../health";
 import { configureTrustProxy, trustProxyHops } from "../proxy";
@@ -38,12 +37,6 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "3mb", extended: true }));
 
   registerHealth(app);
-  app.get("/api/platform/config.js", (_req, res) => {
-    res
-      .set("Cache-Control", "no-store")
-      .type("application/javascript")
-      .send(publicPlatformScript());
-  });
 
   // Migrations are run by the parent deployment before the server starts.
   // This call only performs the guarded, one-time principal initialization.
