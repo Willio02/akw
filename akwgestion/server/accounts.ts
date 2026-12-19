@@ -65,8 +65,7 @@ type CookieResponse = Response & {
   ) => Response;
 };
 
-// SameSite=Lax : AKW n'est plus affichée dans l'iframe de l'aperçu Manus ;
-// les cookies ne partent plus avec les requêtes d'autres sites.
+// SameSite=Lax : les cookies ne partent pas avec les requêtes d'autres sites.
 const sessionCookieOptions = () => ({
   httpOnly: true,
   path: "/",

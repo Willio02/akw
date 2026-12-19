@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { startRealServer } from "../tests/support/real-server";
 
-const NO_DB = { DATABASE_URL: "", MANUS_WEBDEV_TEST_ACTIVE: undefined };
+const NO_DB = { DATABASE_URL: "", AKW_DB_TESTS: undefined };
 
 describe("TRUST_PROXY_HOPS au démarrage", () => {
   it.each(["abc", "-1", "1.5", "1e2", "0x2", "2 proxys"])(

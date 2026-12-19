@@ -16,8 +16,8 @@ async function startServer() {
   configureTrustProxy(app, proxyHops);
   const server = createServer(app);
 
-  // AKW ne s'affiche dans aucune iframe, y compris l'aperçu Manus, qui ne
-  // fonctionne donc plus : X-Frame-Options et frame-ancestors l'interdisent.
+  // AKW ne s'affiche dans aucune iframe : X-Frame-Options et frame-ancestors
+  // l'interdisent.
   // HSTS seulement en production, servie en HTTPS. Une politique CSP complète
   // reste à écrire.
   app.disable("x-powered-by");

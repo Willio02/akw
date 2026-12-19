@@ -1,14 +1,96 @@
-# AKW Gestion — Affaires, paiements et commissions
+# AKW Gestion
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+Registre partagé des affaires d'AKW : devis, commandes clients et
+fournisseurs, livraisons, factures et avoirs, frais, paiements et
+commissions, avec validation par l'administrateur principal, annulations
+traçables et impression des pièces.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+Quatre rôles : principal, opérations, finance, lecture seule. Les exigences
+métier sont dans [requirements.md](requirements.md).
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+Pile : React 19, Vite 7, Tailwind CSS 4, Express, tRPC 11, Drizzle ORM,
+MySQL 8.
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+Avant toute contribution, lire
+[PROTOCOLE-TRAVAIL-LYNXA.md](../PROTOCOLE-TRAVAIL-LYNXA.md).
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+## Installation
+
+Prérequis : Node.js 22, pnpm 10.18 (version fixée dans `package.json`,
+activable par `corepack enable`), un serveur MySQL 8.
+
+```sh
+pnpm install
+cp .env.example .env      # puis remplacer les valeurs fictives
+pnpm db:migrate           # applique les migrations de drizzle/
+pnpm dev                  # http://localhost:3000
+```
+
+Au premier démarrage, l'application attend l'activation du compte
+principal par invitation.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `pnpm dev` | serveur de développement (Express et Vite) |
+| `pnpm build` | client dans `dist/public`, serveur dans `dist/index.js` |
+| `pnpm start` | sert le build en production |
+| `pnpm check` | vérification des types (TypeScript) |
+| `pnpm test` | tests (Vitest) |
+| `pnpm db:migrate` | applique les migrations existantes |
+| `pnpm db:push` | génère une migration depuis le schéma, puis l'applique |
+| `pnpm format` | mise en forme (Prettier) |
+| `pnpm check:print` | contrôle de la mise en page d'impression |
+| `pnpm check:gmail` | vérifie la connexion Gmail configurée |
+
+Les autres commandes `check:*` pilotent un navigateur avec Python et
+Playwright, qui ne sont pas installés par `pnpm install`.
+
+## Variables d'environnement
+
+Le modèle [.env.example](.env.example) liste exactement les variables lues
+par le code ; un test le vérifie. Le fichier `.env` n'est jamais versionné.
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | connexion MySQL de l'application et des migrations |
+| `APP_URL` | adresse publique, pour les liens des e-mails ; HTTPS obligatoire hors poste local ; sans elle, aucun e-mail n'est envoyé |
+| `PORT` | port d'écoute (3000 par défaut) |
+| `NODE_ENV` | `development` ou `production`, fixée par les commandes |
+| `TRUST_PROXY_HOPS` | nombre de proxys devant l'application (0 par défaut) ; une valeur invalide empêche le démarrage |
+| `AKW_GMAIL_USER` | adresse Gmail qui envoie les notifications de validation |
+| `AKW_GMAIL_APP_PASSWORD` | mot de passe d'application Google de cette adresse |
+| `AKW_CHECK_BASE_URL` | adresse visée par `scripts/check-runtime.ts` |
+
+`/api/health` répond 200 si la base répond, 503 sinon.
+
+## Tests
+
+`pnpm test` lance tous les tests sans base de données : serveur, écrans
+(jsdom), configuration et documents.
+
+Les tests de base (`server/*-db.test.ts`) ont besoin d'une base MySQL
+**vide, jetable et migrée** ; ils y écrivent des données, et ceux qui
+remplissent des tables refusent une base non vide. Jamais la base de
+production.
+
+```sh
+AKW_DB_TESTS=1 DATABASE_URL=mysql://… pnpm exec vitest run server/catalog-db.test.ts
+```
+
+Sans `AKW_DB_TESTS=1`, ils sont ignorés.
+
+Le contrôle GitHub (`.github/workflows/ci.yml`) vérifie les types, les
+tests et le build, puis exécute chaque fichier de base sur une base MySQL
+8.4 neuve. Il échoue si un test de base est en échec ou ignoré, ou si moins
+de 71 tests de base ont été exécutés.
+
+## Documents
+
+- [docs/SAUVEGARDE-MYSQL.md](../docs/SAUVEGARDE-MYSQL.md) : sauvegarde
+  vérifiée avant toute migration.
+- [docs/HYPOTHESES-ECARTEES.md](../docs/HYPOTHESES-ECARTEES.md) : hypothèses
+  écartées.
+- `TODO.md`, `plan.md`, `architecture.md` : historique du développement
+  initial, conservé tel quel.

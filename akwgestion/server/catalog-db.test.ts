@@ -16,7 +16,7 @@ import { akwAccounts, akwInstallation } from "../drizzle/authSchema";
 import { akwArticles } from "../drizzle/catalogSchema";
 import type { AccountView, AkwRole } from "../shared/akw";
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 const ACCOUNT_IDS = {
   principal: 730001,
@@ -132,7 +132,7 @@ async function seed() {
 suite("Catalogue articles — intégration SQL éphémère", () => {
   beforeAll(async () => {
     if (!process.env.DATABASE_URL)
-      throw new Error("MANUS_WEBDEV_TEST_ACTIVE=1 exige DATABASE_URL.");
+      throw new Error("AKW_DB_TESTS=1 exige DATABASE_URL.");
     db = (await getDb())!;
     if (!db) throw new Error("La base éphémère est indisponible.");
     const [articles, accounts, installation, records, audits] =

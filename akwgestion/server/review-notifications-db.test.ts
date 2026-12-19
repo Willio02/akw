@@ -41,7 +41,7 @@ type Observation = {
   outboxId: string | undefined;
 };
 
-const ACTIVE = process.env.MANUS_WEBDEV_TEST_ACTIVE === "1";
+const ACTIVE = process.env.AKW_DB_TESTS === "1";
 const suite = ACTIVE ? describe : describe.skip;
 
 const IDS = {
@@ -416,7 +416,7 @@ suite("Notifications de soumission review — intégration SQL éphémère", () 
   beforeAll(async () => {
     if (!process.env.DATABASE_URL) {
       throw new Error(
-        "MANUS_WEBDEV_TEST_ACTIVE=1 exige DATABASE_URL fourni par la base éphémère."
+        "AKW_DB_TESTS=1 exige DATABASE_URL fourni par la base éphémère."
       );
     }
     db = (await getDb())!;
