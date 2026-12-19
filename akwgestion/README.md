@@ -65,6 +65,19 @@ par le code ; un test le vérifie. Le fichier `.env` n'est jamais versionné.
 
 `/api/health` répond 200 si la base répond, 503 sinon.
 
+### Connexion MySQL et TLS
+
+mysql2 refuse l'authentification `caching_sha2_password` (celle de MySQL 8)
+sur une connexion sans TLS : `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Le code ne
+contourne rien ; c'est `DATABASE_URL` qui décide.
+
+- **Production** : TLS avec vérification du certificat du serveur, en
+  ajoutant `?ssl=%7B%22rejectUnauthorized%22%3Atrue%7D` à `DATABASE_URL`
+  (soit `ssl={"rejectUnauthorized":true}`). Jamais
+  `allowPublicKeyRetrieval` en production.
+- **Poste local et contrôle GitHub**, sur une base jetable sans TLS :
+  ajouter `?allowPublicKeyRetrieval=true`.
+
 ## Tests
 
 `pnpm test` lance tous les tests sans base de données : serveur, écrans
@@ -76,7 +89,7 @@ remplissent des tables refusent une base non vide. Jamais la base de
 production.
 
 ```sh
-AKW_DB_TESTS=1 DATABASE_URL=mysql://… pnpm exec vitest run server/catalog-db.test.ts
+AKW_DB_TESTS=1 DATABASE_URL="mysql://…/akw_test?allowPublicKeyRetrieval=true" pnpm exec vitest run server/catalog-db.test.ts
 ```
 
 Sans `AKW_DB_TESTS=1`, ils sont ignorés.

@@ -108,7 +108,7 @@ jobs:
             name=$(basename "$file" .test.ts)
             echo "::group::${file} sur la base ${db}"
             mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE \`${db}\`"
-            export DATABASE_URL="mysql://root:${MYSQL_PWD}@127.0.0.1:3306/${db}"
+            export DATABASE_URL="mysql://root:${MYSQL_PWD}@127.0.0.1:3306/${db}?allowPublicKeyRetrieval=true"
             if pnpm db:migrate; then
               pnpm exec vitest run "$file" \
                 --reporter=default --reporter=json \

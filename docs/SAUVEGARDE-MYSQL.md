@@ -64,6 +64,20 @@ Relever la version du serveur, utile à l'étape 4 :
 mysql --defaults-extra-file="$CNF" -N -B -e 'SELECT VERSION()'
 ```
 
+### Connexion de l'application : TLS vérifié
+
+Les clients `mysql` et `mysqldump` lisent `ssl-mode` dans le fichier
+d'options ci-dessus. L'application, elle, se connecte par `DATABASE_URL`,
+avec le pilote mysql2. Celui-ci refuse l'authentification
+`caching_sha2_password` de MySQL 8 sur une connexion sans TLS
+(`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`) :
+
+- **production** : TLS avec vérification du certificat du serveur. Cellou
+  ajoute `?ssl=%7B%22rejectUnauthorized%22%3Atrue%7D` à la fin de
+  `DATABASE_URL` (soit `ssl={"rejectUnauthorized":true}`) ;
+- `allowPublicKeyRetrieval=true` est réservé au poste local et au contrôle
+  GitHub, sur des bases jetables. **Jamais en production.**
+
 ## 2. Les dumps
 
 Deux dumps, le schéma puis les données, pris dans une transaction cohérente
