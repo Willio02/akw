@@ -5,12 +5,12 @@ const unwrap = (body: any) => body?.[0]?.result?.data?.json;
 async function run() {
   const health = await fetch(`${base}/api/health`);
   assert.equal(health.status, 200);
-  const routes = await fetch(`${base}/manus-routes.json`);
-  assert.equal(routes.status, 200);
-  const manifest = await routes.json();
-  assert(Array.isArray(manifest.routes));
-  assert(manifest.routes.some((r: any) => r.path === "/installation"));
-  assert(manifest.routes.some((r: any) => r.path === "/affaires/:id"));
+  // Les pages de l'application sont servies par la page unique du client.
+  for (const page of ["/installation", "/affaires/exemple"]) {
+    const response = await fetch(`${base}${page}`);
+    assert.equal(response.status, 200, page);
+    assert((await response.text()).includes('<div id="root">'), page);
+  }
   const anon = await fetch(`${base}/api/trpc/auth.me?batch=1&input=%7B%7D`);
   const me = unwrap(await anon.json());
   assert.equal(me.account, null);

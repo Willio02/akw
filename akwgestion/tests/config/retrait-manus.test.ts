@@ -134,3 +134,35 @@ describe("commit 3 : configuration publique de la plateforme Manus", () => {
     expect(source("client/index.html")).toContain('src="/src/main.tsx"');
   });
 });
+
+describe("commit 4 : client, build et fichiers du gabarit Manus", () => {
+  it("sont retirés et plus importés", () => {
+    expectRemoved([
+      "client/src/components/ManusDialog.tsx",
+      "client/public/__manus__/debug-collector.js",
+      "client/public/manus-routes.json",
+      "app.config.ts",
+      "template.json",
+      ".manus-starter-init.json",
+    ]);
+  });
+
+  it("vite.config.ts sans collecteur Manus, sans jsx-loc, sans hôtes Manus", () => {
+    const vite = source("vite.config.ts");
+    expect(vite).not.toMatch(/manus|jsx-loc|jsxLoc/i);
+    expect(vite).toMatch(/react\(\)/);
+  });
+
+  it("la dépendance @builder.io/vite-plugin-jsx-loc est retirée", () => {
+    const pkg = JSON.parse(source("package.json"));
+    expect({ ...pkg.dependencies, ...pkg.devDependencies }).not.toHaveProperty(
+      "@builder.io/vite-plugin-jsx-loc"
+    );
+    expect(source("pnpm-lock.yaml")).not.toContain("vite-plugin-jsx-loc");
+  });
+
+  it("scripts/check-runtime.ts ne lit plus manus-routes.json", () => {
+    expect(source("scripts/check-runtime.ts")).not.toMatch(/manus/i);
+    expect(source("scripts/check-runtime.ts")).toMatch(/\/installation/);
+  });
+});
