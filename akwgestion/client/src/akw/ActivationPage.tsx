@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   ArrowRight,
+  Check,
+  Copy,
   KeyRound,
   LockKeyhole,
   Mail,
@@ -13,17 +15,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "../lib/trpc";
 
-const ACTIVATION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+// Durée de l'invitation, alignée sur le serveur (server/activation.ts,
+// ACTIVATION_TTL_MS). Le serveur reste l'autorité : ce minuteur ne fait que
+// fermer le formulaire dans le navigateur.
+const ACTIVATION_TTL_MS = 30 * 60 * 1000;
 
-type ActivationInvitationDetail = {
-  token: string;
-  expiresAt: string;
-};
+const HTTPS_REQUIRED =
+  "Ouvrez cette page en HTTPS : le navigateur ne fournit les fonctions de chiffrement nécessaires que sur une page sécurisée.";
+const PREPARATION_FAILED =
+  "L’invitation n’a pas pu être préparée dans ce navigateur. Réessayez.";
+const NOT_YET_AUTHORIZED =
+  "L’invitation n’est pas encore autorisée, ou son autorisation a expiré. Lancez la commande ci-dessus sur le serveur, puis validez de nouveau : votre saisie est conservée.";
+const COPY_FAILED = "Copie impossible : sélectionnez le texte puis copiez-le.";
 
+// Le jeton ne vit que dans l'état de ce composant : jamais affiché, ni dans
+// l'URL, ni dans le stockage du navigateur, ni dans la console. Seul son
+// condensat est montré, pour être autorisé sur le serveur.
 type ActivationInvitation = {
   token: string;
+  digest: string;
   expiresAt: number;
 };
+
+type CopyField = "digest" | "command";
 
 type ActivationPageProps = {
   installationReady: boolean;
@@ -31,14 +45,35 @@ type ActivationPageProps = {
   onActivated: () => Promise<void>;
 };
 
-function isActivationInvitationDetail(
-  value: unknown
-): value is ActivationInvitationDetail {
-  if (typeof value !== "object" || value === null) return false;
-  const detail = value as { token?: unknown; expiresAt?: unknown };
-  return (
-    typeof detail.token === "string" && typeof detail.expiresAt === "string"
+function base64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function hexadecimal(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), byte =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+/** Jeton de 32 octets aléatoires et son condensat SHA-256, dans le navigateur. */
+async function createInvitation(
+  now: number
+): Promise<ActivationInvitation | "https-required"> {
+  const api = globalThis.crypto;
+  if (!api?.subtle || typeof api.getRandomValues !== "function")
+    return "https-required";
+  const token = base64url(api.getRandomValues(new Uint8Array(32)));
+  const digest = hexadecimal(
+    await api.subtle.digest("SHA-256", new TextEncoder().encode(token))
   );
+  return { token, digest, expiresAt: now + ACTIVATION_TTL_MS };
+}
+
+/** Refus du serveur pour une invitation absente, expirée ou déjà utilisée. */
+function isInvitationRefusal(message: string): boolean {
+  return /invitation/i.test(message) && /invalide|expir|utilis/i.test(message);
 }
 
 function formatRemaining(milliseconds: number) {
@@ -108,6 +143,10 @@ export function ActivationPage({
   const [confirmation, setConfirmation] = useState("");
   const [activationError, setActivationError] = useState("");
   const [activationPending, setActivationPending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [preparationError, setPreparationError] = useState("");
+  const [copied, setCopied] = useState<CopyField | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const activatePrincipal = trpc.auth.activatePrincipal.useMutation({
     onMutate: () => {
@@ -115,12 +154,11 @@ export function ActivationPage({
     },
     onError: error => {
       const message = activationErrorText(error);
-      if (/invitation.*expir|expir.*invitation/i.test(message)) {
-        setInvitation(null);
-        setExpiredAt(Date.now());
-        setActivationError(
-          "Cette invitation a expiré. Demandez une nouvelle préparation."
-        );
+      // Le serveur répond de même à une invitation pas encore autorisée et à
+      // une autorisation expirée. Le jeton et la saisie restent en place pour
+      // réessayer ; le minuteur local ferme le formulaire à l'expiration.
+      if (isInvitationRefusal(message)) {
+        setActivationError(NOT_YET_AUTHORIZED);
         return;
       }
       setActivationError(message);
@@ -143,34 +181,39 @@ export function ActivationPage({
     },
   });
 
-  useEffect(() => {
-    const activationWindow = window as Window & {
-      __AKW_ACTIVATION_LISTENING__?: boolean;
-    };
-
-    const handleInvitation = (event: Event) => {
-      const detail = (event as CustomEvent<unknown>).detail;
-      if (!isActivationInvitationDetail(detail)) return;
-      if (!ACTIVATION_TOKEN_PATTERN.test(detail.token)) return;
-
-      const expiresAt = Date.parse(detail.expiresAt);
-      if (!Number.isFinite(expiresAt)) return;
-
-      setInvitation({ token: detail.token, expiresAt });
+  const prepareInvitation = async () => {
+    setPreparing(true);
+    setPreparationError("");
+    setActivationError("");
+    setCopied(null);
+    setCopyFailed(false);
+    try {
+      const created = await createInvitation(Date.now());
+      if (created === "https-required") {
+        setPreparationError(HTTPS_REQUIRED);
+        return;
+      }
+      setInvitation(created);
       setExpiredAt(null);
-      setActivationError("");
       setClock(Date.now());
-    };
+    } catch {
+      setPreparationError(PREPARATION_FAILED);
+    } finally {
+      setPreparing(false);
+    }
+  };
 
-    activationWindow.__AKW_ACTIVATION_LISTENING__ = true;
-    window.addEventListener("akw-activation-invitation", handleInvitation);
-
-    return () => {
-      window.removeEventListener("akw-activation-invitation", handleInvitation);
-      activationWindow.__AKW_ACTIVATION_LISTENING__ = false;
-      setInvitation(null);
-    };
-  }, []);
+  const copy = async (field: CopyField, text: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("presse-papiers");
+      await navigator.clipboard.writeText(text);
+      setCopied(field);
+      setCopyFailed(false);
+    } catch {
+      setCopied(null);
+      setCopyFailed(true);
+    }
+  };
 
   useEffect(() => {
     if (!invitation) return;
@@ -265,6 +308,13 @@ export function ActivationPage({
     );
   }
 
+  const preparationAlert = preparationError ? (
+    <div className="error-callout mt-5" role="alert">
+      <TriangleAlert size={17} />
+      <span>{preparationError}</span>
+    </div>
+  ) : null;
+
   if (invitationExpired) {
     return (
       <ActivationLayout>
@@ -272,14 +322,24 @@ export function ActivationPage({
           <span className="eyebrow">INVITATION EXPIRÉE</span>
           <h1>Cette préparation n’est plus valable.</h1>
           <p>
-            L’invitation temporaire a dépassé sa durée de validité. Demandez à
-            l’opérateur de préparer une nouvelle invitation.
+            L’invitation temporaire a dépassé sa durée de validité. Préparez-en
+            une nouvelle, puis autorisez son condensat sur le serveur.
           </p>
         </div>
         <div className="error-banner mt-7" role="alert">
           <TriangleAlert size={17} />
           <span>Le formulaire a été fermé pour protéger l’activation.</span>
         </div>
+        <Button
+          className="auth-submit"
+          type="button"
+          onClick={prepareInvitation}
+          disabled={preparing}
+        >
+          Préparer une nouvelle invitation
+          <ArrowRight size={17} />
+        </Button>
+        {preparationAlert}
         <a className="text-link mt-5" href="/">
           Retour à la connexion
         </a>
@@ -294,13 +354,24 @@ export function ActivationPage({
           <span className="eyebrow">ACTIVATION DU PRINCIPAL</span>
           <h1>Préparer le compte principal.</h1>
           <p>
-            Cette page ne fonctionne qu’après la préparation d’une invitation
-            temporaire dans le navigateur autorisé.
+            Ce navigateur prépare une invitation temporaire. Son condensat est
+            ensuite autorisé sur le serveur, puis vous choisissez vos
+            identifiants ici.
           </p>
         </div>
+        <Button
+          className="auth-submit"
+          type="button"
+          onClick={prepareInvitation}
+          disabled={preparing}
+        >
+          {preparing ? "Préparation…" : "Préparer l’invitation"}
+          <ArrowRight size={17} />
+        </Button>
+        {preparationAlert}
         <div className="auth-footnote" role="status">
-          Préparation requise. Aucun formulaire d’inscription public n’est
-          disponible.
+          Aucun formulaire d’inscription public n’est disponible : seule une
+          invitation autorisée sur le serveur ouvre l’activation.
         </div>
         <a className="text-link mt-5" href="/">
           Retour à la connexion
@@ -310,6 +381,20 @@ export function ActivationPage({
   }
 
   const remaining = formatRemaining(invitation.expiresAt - clock);
+  const command = `node dist/authorize-activation.js ${invitation.digest}`;
+
+  const copyButton = (field: CopyField, text: string, describedBy: string) => (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-describedby={describedBy}
+      onClick={() => void copy(field, text)}
+    >
+      {copied === field ? <Check size={15} /> : <Copy size={15} />}
+      {copied === field ? "Copié" : "Copier"}
+    </Button>
+  );
 
   return (
     <ActivationLayout>
@@ -317,10 +402,56 @@ export function ActivationPage({
         <span className="eyebrow">ACTIVATION DU PRINCIPAL</span>
         <h1>Choisir vos identifiants.</h1>
         <p>
-          Créez le premier accès AKW Gestion. L’invitation est temporaire et
-          sera consommée par le serveur au moment de l’activation.
+          Autorisez d’abord l’invitation sur le serveur, puis créez le premier
+          accès AKW Gestion. L’invitation sera consommée au moment de
+          l’activation.
         </p>
       </div>
+      <ol className="activation-steps">
+        <li>
+          <span className="activation-step-label" id="activation-digest-label">
+            1. Condensat de l’invitation
+          </span>
+          <div className="activation-copy-row">
+            <code
+              className="activation-value"
+              data-testid="activation-digest"
+              aria-labelledby="activation-digest-label"
+            >
+              {invitation.digest}
+            </code>
+            {copyButton("digest", invitation.digest, "activation-digest-label")}
+          </div>
+        </li>
+        <li>
+          <span className="activation-step-label" id="activation-command-label">
+            2. Commande à lancer sur le serveur
+          </span>
+          <div className="activation-copy-row">
+            <code
+              className="activation-value"
+              data-testid="activation-command"
+              aria-labelledby="activation-command-label"
+            >
+              {command}
+            </code>
+            {copyButton("command", command, "activation-command-label")}
+          </div>
+        </li>
+        <li>
+          <span className="activation-step-label">3. Consigne</span>
+          <p className="activation-note">
+            Ne rechargez pas cette page : l’invitation n’existe que dans ce
+            navigateur. Autorisez-la dans les 30 minutes, puis remplissez le
+            formulaire ci-dessous.
+          </p>
+        </li>
+      </ol>
+      {copyFailed && (
+        <p className="field-error mt-2" role="status">
+          {COPY_FAILED}
+        </p>
+      )}
       <form className="auth-form" onSubmit={submit}>
         <div className="field-group">
           <Label htmlFor="activation-name">Nom complet</Label>
