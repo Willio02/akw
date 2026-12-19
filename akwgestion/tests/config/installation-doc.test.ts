@@ -66,6 +66,32 @@ describe("docs/INSTALLATION.md (lot 3.0)", () => {
       expect(installation).toContain(command);
   });
 
+  // Lot 3.1, commit 4 : l'étape 6 passe par le bouton de la page, plus par la console.
+  it("étape 6 : le bouton « Préparer l’invitation » remplace l'extrait de console", () => {
+    const step6 = installation.slice(
+      installation.indexOf("## 6. Activation"),
+      installation.indexOf("## 7. "),
+    );
+    expect(step6.length).toBeGreaterThan(0); // contrôle : l'étape est trouvée
+    expect(step6).toContain("Préparer l’invitation");
+    expect(step6).toContain("Copier");
+    expect(step6).toContain("node dist/authorize-activation.js");
+    expect(step6).toMatch(/30 minutes/);
+    expect(step6).toMatch(/Ne pas recharger/);
+    expect(step6).toContain("Préparer une nouvelle invitation");
+    expect(step6).toMatch(/HTTPS/);
+    expect(step6).toContain("Le principal est déjà initialisé. Aucune nouvelle invitation autorisée.");
+    for (const absent of [
+      "extrait-activation",
+      "akw-activation-invitation",
+      "dispatchEvent",
+      "crypto.getRandomValues",
+      "```js",
+      "console du navigateur",
+    ])
+      expect(installation, absent).not.toContain(absent);
+  });
+
   it("README, .env.example et SAUVEGARDE-MYSQL recommandent la même valeur TLS", () => {
     for (const file of [
       "akwgestion/README.md",
