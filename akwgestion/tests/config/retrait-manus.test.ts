@@ -166,3 +166,16 @@ describe("commit 4 : client, build et fichiers du gabarit Manus", () => {
     expect(source("scripts/check-runtime.ts")).toMatch(/\/installation/);
   });
 });
+
+describe("commit 5 : variables d'environnement Manus", () => {
+  it("server/_core/env.ts est retiré et plus importé", () => {
+    expectRemoved(["server/_core/env.ts"]);
+  });
+
+  it(".env.example ne déclare plus de variable Manus", () => {
+    const example = source(".env.example");
+    expect(example).not.toMatch(/^(MANUS_[A-Z_]*|OWNER_OPEN_ID)=/m);
+    expect(example).not.toMatch(/manus/i);
+    expect(example).toMatch(/^DATABASE_URL=/m);
+  });
+});
