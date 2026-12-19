@@ -179,3 +179,113 @@ describe("commit 5 : variables d'environnement Manus", () => {
     expect(example).toMatch(/^DATABASE_URL=/m);
   });
 });
+
+describe("commit 6 : code mort du gabarit", () => {
+  // Fichiers qu'aucun import n'atteignait depuis server/_core/index.ts ni
+  // client/src/main.tsx (ni depuis scripts/ et la configuration).
+  const DEAD = [
+      "client/src/_core/hooks/useAuth.ts",
+      "client/src/components/AIChatBox.tsx",
+      "client/src/components/DashboardLayoutSkeleton.tsx",
+      "client/src/components/ui/accordion.tsx",
+      "client/src/components/ui/alert-dialog.tsx",
+      "client/src/components/ui/alert.tsx",
+      "client/src/components/ui/aspect-ratio.tsx",
+      "client/src/components/ui/avatar.tsx",
+      "client/src/components/ui/badge.tsx",
+      "client/src/components/ui/breadcrumb.tsx",
+      "client/src/components/ui/button-group.tsx",
+      "client/src/components/ui/calendar.tsx",
+      "client/src/components/ui/carousel.tsx",
+      "client/src/components/ui/chart.tsx",
+      "client/src/components/ui/checkbox.tsx",
+      "client/src/components/ui/collapsible.tsx",
+      "client/src/components/ui/command.tsx",
+      "client/src/components/ui/context-menu.tsx",
+      "client/src/components/ui/drawer.tsx",
+      "client/src/components/ui/dropdown-menu.tsx",
+      "client/src/components/ui/empty.tsx",
+      "client/src/components/ui/field.tsx",
+      "client/src/components/ui/form.tsx",
+      "client/src/components/ui/hover-card.tsx",
+      "client/src/components/ui/input-group.tsx",
+      "client/src/components/ui/input-otp.tsx",
+      "client/src/components/ui/item.tsx",
+      "client/src/components/ui/kbd.tsx",
+      "client/src/components/ui/menubar.tsx",
+      "client/src/components/ui/navigation-menu.tsx",
+      "client/src/components/ui/pagination.tsx",
+      "client/src/components/ui/popover.tsx",
+      "client/src/components/ui/progress.tsx",
+      "client/src/components/ui/radio-group.tsx",
+      "client/src/components/ui/resizable.tsx",
+      "client/src/components/ui/scroll-area.tsx",
+      "client/src/components/ui/select.tsx",
+      "client/src/components/ui/separator.tsx",
+      "client/src/components/ui/sheet.tsx",
+      "client/src/components/ui/sidebar.tsx",
+      "client/src/components/ui/skeleton.tsx",
+      "client/src/components/ui/slider.tsx",
+      "client/src/components/ui/spinner.tsx",
+      "client/src/components/ui/switch.tsx",
+      "client/src/components/ui/table.tsx",
+      "client/src/components/ui/toggle-group.tsx",
+      "client/src/components/ui/toggle.tsx",
+      "client/src/components/ui/tooltip.tsx",
+      "client/src/contexts/ThemeContext.tsx",
+      "client/src/hooks/useMobile.tsx",
+      "client/src/pages/ComponentShowcase.tsx",
+      "client/src/pages/Home.tsx",
+      "server/_core/types/cookie.d.ts",
+      "shared/_core/errors.ts",
+      "shared/types.ts",
+  ];
+
+  it("est retiré (55 fichiers) et plus importé", () => {
+    expect(DEAD).toHaveLength(55);
+    expectRemoved(DEAD);
+  });
+
+  it("tout fichier de code restant est atteint depuis les points d'entrée", async () => {
+    const reached = await reachedFrom(["server/_core/index.ts", "client/src/main.tsx"]);
+    // Contrôle positif : des fichiers réellement utilisés sont trouvés.
+    expect(reached).toContain("server/accounts.ts");
+    expect(reached).toContain("client/src/akw/layout.tsx");
+    expect(reached).toContain("client/src/components/ui/button.tsx");
+    const unreached = codeFiles().filter(file => !reached.includes(file));
+    expect(unreached).toEqual([]);
+  }, 60_000);
+});
+
+/** Fichiers de code de client/src, server et shared, hors tests et déclarations. */
+function codeFiles(): string[] {
+  return projectFiles()
+    .map(file => path.relative(app, file).replace(/\\/g, "/"))
+    .filter(file => /^(client\/src|server|shared)\//.test(file))
+    .filter(file => /\.(ts|tsx|js|mjs)$/.test(file))
+    .filter(file => !/\.(test|spec)\.(ts|tsx)$/.test(file));
+}
+
+/** Fichiers du projet atteints par les imports depuis `entries` (esbuild). */
+async function reachedFrom(entries: string[]): Promise<string[]> {
+  const { build } = await import("esbuild");
+  const result = await build({
+    absWorkingDir: app,
+    entryPoints: entries,
+    bundle: true,
+    write: false,
+    metafile: true,
+    outdir: "out",
+    platform: "neutral",
+    format: "esm",
+    jsx: "automatic",
+    packages: "external",
+    logLevel: "silent",
+    alias: { "@": "./client/src", "@shared": "./shared" },
+    loader: { ".css": "empty", ".png": "empty", ".svg": "empty", ".webp": "empty" },
+    resolveExtensions: [".tsx", ".ts", ".jsx", ".js", ".mjs", ".json"],
+  });
+  return Object.keys(result.metafile!.inputs)
+    .filter(file => !file.includes("node_modules"))
+    .map(file => file.replace(/\\/g, "/"));
+}
