@@ -38,15 +38,27 @@ function resolveSpecifier(importer: string, specifier: string): string | null {
     .replace(/\/index$/, "");
 }
 
+/** Modules importés par chaque fichier du projet, lus une seule fois. */
+let importGraph: Map<string, Set<string | null>> | undefined;
+function imports(): Map<string, Set<string | null>> {
+  importGraph ??= new Map(
+    projectFiles().map(file => [
+      file,
+      new Set(
+        [...readFileSync(file, "utf8").matchAll(IMPORT)].map(match =>
+          resolveSpecifier(file, match[1])
+        )
+      ),
+    ])
+  );
+  return importGraph;
+}
+
 /** Fichiers qui importent `module` (chemin relatif à l'application, sans extension). */
 function importersOf(module: string): string[] {
-  return projectFiles()
-    .filter(file =>
-      [...readFileSync(file, "utf8").matchAll(IMPORT)].some(
-        match => resolveSpecifier(file, match[1]) === module
-      )
-    )
-    .map(file => path.relative(app, file).replace(/\\/g, "/"));
+  return [...imports()]
+    .filter(([, targets]) => targets.has(module))
+    .map(([file]) => path.relative(app, file).replace(/\\/g, "/"));
 }
 
 function expectRemoved(files: string[]) {

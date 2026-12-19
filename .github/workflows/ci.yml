@@ -40,6 +40,8 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      # Échoue sur toute alerte élevée ou critique des dépendances de production.
+      - run: pnpm audit --prod --audit-level=high
 
   tests-base:
     name: Tests de base (MySQL 8.4)
@@ -108,7 +110,7 @@ jobs:
             name=$(basename "$file" .test.ts)
             echo "::group::${file} sur la base ${db}"
             mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE \`${db}\`"
-            export DATABASE_URL="mysql://root:${MYSQL_PWD}@127.0.0.1:3306/${db}"
+            export DATABASE_URL="mysql://root:${MYSQL_PWD}@127.0.0.1:3306/${db}?allowPublicKeyRetrieval=true"
             if pnpm db:migrate; then
               pnpm exec vitest run "$file" \
                 --reporter=default --reporter=json \
@@ -188,3 +190,89 @@ jobs:
           name: rapports-tests-base
           path: akwgestion/db-reports/
           if-no-files-found: warn
+
+  # Image de production : construite, inspectée, démarrée sans base (503),
+  # puis branchée sur une base MySQL jetable et migrée (200).
+  image:
+    name: Image de production
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Mot de passe jetable, propre à ce contrôle. Ce n'est pas un secret.
+          MYSQL_ROOT_PASSWORD: akw-ci-jetable
+          MYSQL_DATABASE: akw_image
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pakw-ci-jetable"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      IMAGE: akw-gestion:ci
+      DB_URL: mysql://root:akw-ci-jetable@127.0.0.1:3306/akw_image?allowPublicKeyRetrieval=true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker build --tag "$IMAGE" .
+
+      - name: Utilisateur non root, aucun outil de développement
+        run: |
+          uid=$(docker run --rm "$IMAGE" id -u)
+          echo "uid=${uid}"
+          if [ "$uid" = "0" ]; then echo "::error::L'image tourne en root"; exit 1; fi
+          found=$(docker run --rm "$IMAGE" sh -c 'for t in npm npx corepack pnpm yarn; do command -v "$t"; done; for p in vite vitest typescript tsx esbuild drizzle-kit; do [ -e "node_modules/$p" ] && echo "node_modules/$p"; done; true')
+          if [ -n "$found" ]; then echo "::error::Outils présents dans l'image : ${found}"; exit 1; fi
+          if docker run --rm "$IMAGE" sh -c 'touch dist/essai' 2>/dev/null; then
+            echo "::error::L'utilisateur de l'image peut modifier dist/"; exit 1
+          fi
+
+      - name: "Démarrage sans base : /api/health 503, accueil 200"
+        run: |
+          docker run -d --name akw-sans-base -p 3000:3000 "$IMAGE"
+          for i in $(seq 1 30); do
+            docker logs akw-sans-base 2>&1 | grep -q "Server listening on port 3000" && break
+            sleep 1
+          done
+          docker logs akw-sans-base
+          status=$(curl -s -o health.json -w '%{http_code}' --max-time 10 http://127.0.0.1:3000/api/health)
+          echo "/api/health -> ${status} $(cat health.json)"
+          [ "$status" = "503" ] || { echo "::error::/api/health sans base : ${status}, 503 attendu"; exit 1; }
+          status=$(curl -s -o accueil.html -w '%{http_code}' --max-time 10 http://127.0.0.1:3000/)
+          echo "/ -> ${status}"
+          [ "$status" = "200" ] && grep -q '<div id="root">' accueil.html \
+            || { echo "::error::Accueil : ${status}, 200 avec <div id=\"root\"> attendu"; exit 1; }
+          docker rm -f akw-sans-base
+
+      - name: pnpm (version lue dans packageManager, 10.18.0)
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: akwgestion/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: akwgestion/pnpm-lock.yaml
+
+      - name: Migrer la base jetable
+        run: |
+          pnpm install --frozen-lockfile
+          DATABASE_URL="$DB_URL" pnpm db:migrate
+
+      - name: "Démarrage avec base : /api/health 200"
+        run: |
+          docker run -d --name akw-avec-base --network host \
+            -e PORT=3001 -e DATABASE_URL="$DB_URL" "$IMAGE"
+          for i in $(seq 1 30); do
+            docker logs akw-avec-base 2>&1 | grep -q "Server listening on port 3001" && break
+            sleep 1
+          done
+          docker logs akw-avec-base
+          status=$(curl -s -o health.json -w '%{http_code}' --max-time 10 http://127.0.0.1:3001/api/health)
+          echo "/api/health -> ${status} $(cat health.json)"
+          docker rm -f akw-avec-base
+          [ "$status" = "200" ] || { echo "::error::/api/health avec base : ${status}, 200 attendu"; exit 1; }
