@@ -164,33 +164,27 @@ base ne répond pas : revoir `DATABASE_URL` et le TLS (étape 2).
 ## 6. Activation du principal
 
 Le compte principal se crée une seule fois, par une invitation temporaire
-de 30 minutes. Le jeton reste dans le navigateur de Cellou ; seul son
-condensat SHA-256 sort du navigateur.
+de 30 minutes. La page prépare elle-même l'invitation : le jeton reste
+dans la mémoire du navigateur de Cellou, seul son condensat SHA-256 est
+affiché. Aucune console, aucun code à coller.
 
 1. Ouvrir `https://<domaine>/installation` dans le navigateur où le compte
-   sera créé. La page affiche « Préparer le compte principal. ».
-2. Ouvrir la console du navigateur (F12, onglet Console) et y coller :
+   sera créé. La page affiche « Préparer le compte principal. ». Elle doit
+   être servie en HTTPS : sinon elle affiche « Ouvrez cette page en
+   HTTPS » et ne prépare rien.
+2. Cliquer sur « Préparer l’invitation ». La page affiche :
+   - le condensat de l'invitation (64 caractères hexadécimaux), avec un
+     bouton « Copier » ;
+   - la commande à lancer sur le serveur,
+     `node dist/authorize-activation.js <condensat>`, avec son bouton
+     « Copier » ;
+   - la consigne, puis le formulaire « Choisir vos identifiants. ».
 
-<!-- extrait-activation -->
-```js
-(async () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const token = btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
-  window.dispatchEvent(new CustomEvent("akw-activation-invitation", {
-    detail: { token, expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString() },
-  }));
-  console.log("Condensat à autoriser :", digest);
-})();
-```
-
-   La page affiche alors le formulaire « Choisir vos identifiants. », et la
-   console le condensat : 64 caractères hexadécimaux. Le jeton lui-même
-   n'est pas affiché. Ne pas recharger la page : le jeton serait perdu, il
-   faudrait recommencer.
-3. Dans les 30 minutes, autoriser ce condensat par une commande ponctuelle :
+   Le jeton lui-même n'est jamais affiché. Si la copie échoue, sélectionner
+   le texte et le copier à la main. Ne pas recharger la page : l'invitation
+   n'existe que dans ce navigateur, il faudrait recommencer.
+3. Dans les 30 minutes, autoriser ce condensat par une commande ponctuelle,
+   en reprenant la commande copiée :
 
    ```sh
    docker run --rm --env-file ~/secrets/akw/akw.env akw-gestion:<SHA de main> \
@@ -204,11 +198,17 @@ condensat SHA-256 sort du navigateur.
    sont saisis que dans la page, jamais dans un terminal, un document ou une
    conversation.
 
+   Validé trop tôt, avant l'autorisation : la page le dit, garde
+   l'invitation et la saisie ; lancer la commande puis valider de nouveau.
+   Invitation expirée : cliquer sur « Préparer une nouvelle invitation »,
+   sans recharger, puis reprendre à l'étape 3 avec le nouveau condensat.
+
 **Contrôles.**
 
 - L'espace de gestion s'ouvre sur le tableau de bord.
-- Relancer l'autorisation avec n'importe quel condensat rend le code 1 :
-  le principal existe, aucune nouvelle invitation n'est possible.
+- Relancer l'autorisation avec n'importe quel condensat rend le code 1 et
+  affiche :
+  `Le principal est déjà initialisé. Aucune nouvelle invitation autorisée.`
 
 ## 7. Gmail
 
