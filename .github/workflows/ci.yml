@@ -193,8 +193,10 @@ jobs:
           path: akwgestion/db-reports/
           if-no-files-found: warn
 
-  # Image de production : construite, inspectée, démarrée sans base (503),
-  # puis branchée sur une base MySQL jetable et migrée (200).
+  # Image de production : construite, inspectée, démarrée sans base (503).
+  # Puis répétition d'installation sur une base MySQL vide : migrate.js (deux
+  # fois), comparaison avec drizzle-kit, activation du principal, connexion,
+  # redémarrage.
   image:
     name: Image de production
     runs-on: ubuntu-24.04
@@ -214,7 +216,9 @@ jobs:
           --health-retries=30
     env:
       IMAGE: akw-gestion:ci
+      MYSQL_PWD: akw-ci-jetable
       DB_URL: mysql://root:akw-ci-jetable@127.0.0.1:3306/akw_image?allowPublicKeyRetrieval=true
+      KIT_URL: mysql://root:akw-ci-jetable@127.0.0.1:3306/akw_kit?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v4
 
@@ -260,21 +264,45 @@ jobs:
           cache: pnpm
           cache-dependency-path: akwgestion/pnpm-lock.yaml
 
-      - name: Migrer la base jetable
-        run: |
-          pnpm install --frozen-lockfile
-          DATABASE_URL="$DB_URL" pnpm db:migrate
+      - run: pnpm install --frozen-lockfile
 
-      - name: "Démarrage avec base : /api/health 200"
+      - name: "Migration par l'image : node dist/migrate.js, puis relance sans effet"
         run: |
-          docker run -d --name akw-avec-base --network host \
+          expected=$(jq '.entries | length' drizzle/meta/_journal.json)
+          migrate() { docker run --rm --network host -e DATABASE_URL="$DB_URL" "$IMAGE" node dist/migrate.js; }
+          first=$(migrate); echo "1re exécution : ${first}"
+          [ "$first" = "Migrations : ${expected} appliquée(s), ${expected} en place au total." ] \
+            || { echo "::error::migrate.js : ${expected} migrations attendues"; exit 1; }
+          second=$(migrate); echo "2e exécution : ${second}"
+          [ "$second" = "Migrations : 0 appliquée(s), ${expected} en place au total." ] \
+            || { echo "::error::migrate.js relancé : aucune migration attendue"; exit 1; }
+
+      - name: "Même schéma que drizzle-kit migrate"
+        run: |
+          mysql -h 127.0.0.1 -uroot -e "CREATE DATABASE akw_kit"
+          DATABASE_URL="$KIT_URL" pnpm db:migrate
+          dump() {
+            mysqldump -h 127.0.0.1 -uroot --no-data --skip-comments --skip-dump-date "$1" \
+              | sed -E 's/ AUTO_INCREMENT=[0-9]+//'
+          }
+          dump akw_image > schema-migrate-js.sql
+          dump akw_kit > schema-drizzle-kit.sql
+          echo "tables : $(grep -c '^CREATE TABLE' schema-migrate-js.sql)"
+          diff schema-drizzle-kit.sql schema-migrate-js.sql \
+            || { echo "::error::Schémas différents entre migrate.js et drizzle-kit migrate"; exit 1; }
+          journal() { mysql -h 127.0.0.1 -uroot -N -B -e "SELECT hash, created_at FROM \`$1\`.__drizzle_migrations ORDER BY id"; }
+          diff <(journal akw_kit) <(journal akw_image) \
+            || { echo "::error::Tables de suivi différentes"; exit 1; }
+          echo "Schéma et table de suivi identiques ($(journal akw_image | wc -l) migrations)."
+
+      - name: "Répétition d'installation : activation, connexion, redémarrage"
+        env:
+          CONTAINER: akw-avec-base
+          BASE_URL: http://127.0.0.1:3001
+        run: |
+          docker run -d --name "$CONTAINER" --network host \
             -e PORT=3001 -e DATABASE_URL="$DB_URL" "$IMAGE"
-          for i in $(seq 1 30); do
-            docker logs akw-avec-base 2>&1 | grep -q "Server listening on port 3001" && break
-            sleep 1
-          done
-          docker logs akw-avec-base
-          status=$(curl -s -o health.json -w '%{http_code}' --max-time 10 http://127.0.0.1:3001/api/health)
-          echo "/api/health -> ${status} $(cat health.json)"
-          docker rm -f akw-avec-base
-          [ "$status" = "200" ] || { echo "::error::/api/health avec base : ${status}, 200 attendu"; exit 1; }
+          DATABASE_URL="$DB_URL" node scripts/repetition-installation.mjs \
+            || { docker logs "$CONTAINER"; exit 1; }
+          docker logs "$CONTAINER" 2>&1 | tail -5
+          docker rm -f "$CONTAINER"
