@@ -71,9 +71,9 @@ mysql2 refuse l'authentification `caching_sha2_password` (celle de MySQL 8)
 sur une connexion sans TLS : `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`. Le code ne
 contourne rien ; c'est `DATABASE_URL` qui décide.
 
-- **Production** : TLS avec vérification du certificat du serveur, en
-  ajoutant `?ssl=%7B%22rejectUnauthorized%22%3Atrue%7D` à `DATABASE_URL`
-  (soit `ssl={"rejectUnauthorized":true}`). Jamais
+- **Production** : TLS avec vérification du certificat et du nom du serveur, en
+  ajoutant `?ssl=%7B%22rejectUnauthorized%22%3Atrue%2C%22verifyIdentity%22%3Atrue%7D` à `DATABASE_URL`
+  (soit `ssl={"rejectUnauthorized":true,"verifyIdentity":true}`). Jamais
   `allowPublicKeyRetrieval` en production.
 - **Poste local et contrôle GitHub**, sur une base jetable sans TLS :
   ajouter `?allowPublicKeyRetrieval=true`.

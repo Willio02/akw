@@ -1,11 +1,15 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import assert from "node:assert/strict";
 import { PrintableSheet } from "../client/src/akw/PrintPage";
 import type { ClientPrintDocument } from "../shared/documents";
 
-const root = "/home/ubuntu/akwgestion";
+// Racine de l'application, relative à ce fichier. Le script tourne depuis
+// scripts/ ou, une fois assemblé par pnpm check:print, depuis .print-control/ :
+// les deux dossiers sont à la racine de l'application.
+const root = path.resolve(import.meta.dirname, "..");
 const directory = root + "/.print-control";
 mkdirSync(directory, { recursive: true });
 const css = readFileSync(root + "/client/src/akw/print.css", "utf8");

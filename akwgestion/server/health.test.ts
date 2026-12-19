@@ -5,7 +5,7 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import net from "node:net";
 import type { Server } from "node:http";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 type HealthModule = typeof import("./health");
 
@@ -78,8 +78,15 @@ const SECRET_DETAILS = [
 ];
 
 describe("/api/health, sonde injectée", () => {
+  // Le module (et mysql2) est chargé avant les tests : son import ne compte
+  // pas dans le délai du premier test.
+  let preloaded: HealthModule;
+  beforeAll(async () => {
+    preloaded = await import("./health");
+  });
+
   it("base correcte : 200", async () => {
-    const { registerHealth } = await import("./health");
+    const { registerHealth } = preloaded;
     const result = await call(
       await serve(registerHealth, { probe: async () => [{ 1: 1 }] })
     );

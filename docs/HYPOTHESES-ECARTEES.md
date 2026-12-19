@@ -8,6 +8,42 @@ La plus récente en haut.
 
 ---
 
+## 2026-12-19 — « mysql2 3.27 fonctionne sans TLS » (run #19)
+
+**Symptôme.** mysql2 3.27 refuse l'authentification `caching_sha2_password`
+de MySQL 8 sur une connexion sans TLS (`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`).
+Pourtant le run #19 du contrôle GitHub (b523ea0 : mysql2 3.27, base MySQL
+8.4 sans TLS, `DATABASE_URL` sans `allowPublicKeyRetrieval`) est resté vert,
+71 tests de base compris.
+
+**Hypothèse écartée.** mysql2 sans TLS fonctionne contre MySQL 8, et
+`allowPublicKeyRetrieval` ou TLS serait superflu.
+
+**Cause confirmée par Claude.** Le serveur MySQL garde en mémoire un cache
+d'authentification `caching_sha2_password`. Dans le contrôle, le client
+`mysql` crée chaque base en se connectant en TLS : le mot de passe de root
+entre dans ce cache, et mysql2 passe ensuite par l'authentification rapide,
+sans clé publique. Le cache est vidé au redémarrage de MySQL : l'échec
+revient alors.
+
+**Preuve.** Étape « mysql2 sans TLS : cache d'authentification et
+redémarrage » du job « Image de production », run #23 (databaseId
+50425195584, e611d56), avec `node dist/migrate.js` comme client mysql2 :
+
+1. serveur neuf : `Migration impossible (PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED)` ;
+2. après une connexion TLS du client `mysql` du runner :
+   `Migrations : 7 appliquée(s), 7 en place au total.` ;
+3. après `docker restart` du serveur MySQL :
+   `Migration impossible (PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED)`.
+
+**Conclusion.** Un succès sans TLS ne prouve rien : il dépend de l'état du
+cache du serveur et cesse au premier redémarrage. En production : TLS avec
+`ssl={"rejectUnauthorized":true,"verifyIdentity":true}`
+([INSTALLATION.md](INSTALLATION.md), étape 2). Sur les bases jetables :
+`allowPublicKeyRetrieval=true`, jamais en production.
+
+---
+
 ## 2026-12-18 — `check-vat.py` : « l'application présélectionne un taux de TVA »
 
 **Symptôme.** `akwgestion/scripts/check-vat.py` échoue. Le script vérifie
